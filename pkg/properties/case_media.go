@@ -18,7 +18,7 @@ const (
 	CaseMediaSelectedVersionId = "selected_version_id"
 	CaseMediaParams = "params"
 	CaseMediaRedaction = "redaction"
-	CaseMediaRedactionDraft = "redaction_draft"
+	CaseMediaRedactionDrafts = "redaction_drafts"
 	CaseMediaOriginAttachmentId = "origin_attachment_id"
 	CaseMediaSourceMediaId = "source_media_id"
 	CaseMediaTimestamp = "timestamp"

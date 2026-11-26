@@ -5,9 +5,15 @@ package properties
 
 // RedactionDraft property field names (BSON)
 const (
+	RedactionDraftId = "id"
+	RedactionDraftName = "name"
 	RedactionDraftPlan = "plan"
 	RedactionDraftRevision = "revision"
 	RedactionDraftBaseVersionId = "base_version_id"
+	RedactionDraftRegionCount = "region_count"
+	RedactionDraftKeyframeCount = "keyframe_count"
+	RedactionDraftCreatedAt = "created_at"
+	RedactionDraftCreatedBy = "created_by"
 	RedactionDraftUpdatedAt = "updated_at"
 	RedactionDraftUpdatedBy = "updated_by"
 )

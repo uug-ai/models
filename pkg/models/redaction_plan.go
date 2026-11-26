@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"unicode/utf8"
 
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -20,9 +21,9 @@ const RedactionPlanSchemaVersion = 1
 // afterwards the record of what that file hides.
 //
 // There is one plan per redacted version, stored on that version's
-// case_media edit row (CaseMedia.Redaction), and at most one unrendered plan
-// per source video, inside the draft on the source row
-// (CaseMedia.RedactionDraft). The worker receives it as
+// case_media edit row (CaseMedia.Redaction), and one unrendered plan in each
+// of the named drafts on the source row (CaseMedia.RedactionDrafts). The
+// worker receives it as
 // api.SubmitFaceRedactionRequest.Plan.
 //
 // It is unrelated to subscription plans (Plan, PlanDefinition, PlanCatalog).
@@ -136,17 +137,125 @@ type RedactionBox struct {
 	Y2 float64 `json:"y2"`
 }
 
-// RedactionDraft is a plan saved without rendering it. It lives on the
-// source row, one per source, shared by everyone who may edit the case.
+// MaxRedactionDraftsPerSource is the most drafts one source may hold.
+const MaxRedactionDraftsPerSource = 10
+
+// MaxRedactionDraftKeyframesPerSource is the most keyframes the drafts of
+// one source may hold together. The drafts live on the source row, and at
+// about 100 bytes of BSON a keyframe this keeps the row near 10 MB, under
+// MongoDB's 16 MB document limit.
+const MaxRedactionDraftKeyframesPerSource = 100000
+
+// MaxRedactionDraftNameLength is the most characters a draft name may have.
+const MaxRedactionDraftNameLength = 80
+
+// RedactionDraft is a named plan saved without rendering it. Drafts live on
+// the source row, up to MaxRedactionDraftsPerSource per source, shared by
+// everyone who may edit the case.
 type RedactionDraft struct {
+	// Id identifies the draft within its source. It is assigned when the
+	// draft is created and never changes.
+	Id primitive.ObjectID `json:"id" bson:"id"`
+	// Name is what the user called the draft. Names need not be unique.
+	Name string        `json:"name" bson:"name"`
 	Plan RedactionPlan `json:"plan" bson:"plan"`
 	// Revision increases by one on every save. A save sends the revision it
 	// loaded and is refused when the stored one differs.
 	Revision int64 `json:"revision" bson:"revision"`
 	// BaseVersionId is the edit row the draft started from, if any.
 	BaseVersionId *primitive.ObjectID `json:"baseVersionId,omitempty" bson:"base_version_id,omitempty"`
-	UpdatedAt     int64               `json:"updatedAt,omitempty" bson:"updated_at,omitempty"`
-	UpdatedBy     string              `json:"updatedBy,omitempty" bson:"updated_by,omitempty"`
+	// RegionCount and KeyframeCount describe Plan. They are set when the
+	// draft is saved so a list of drafts can show and bound them without
+	// reading the plans.
+	RegionCount   int    `json:"regionCount" bson:"region_count"`
+	KeyframeCount int    `json:"keyframeCount" bson:"keyframe_count"`
+	CreatedAt     int64  `json:"createdAt,omitempty" bson:"created_at,omitempty"`
+	CreatedBy     string `json:"createdBy,omitempty" bson:"created_by,omitempty"`
+	UpdatedAt     int64  `json:"updatedAt,omitempty" bson:"updated_at,omitempty"`
+	UpdatedBy     string `json:"updatedBy,omitempty" bson:"updated_by,omitempty"`
+}
+
+// RedactionDraftSummary is a draft without its plan, as a list of drafts
+// returns it.
+type RedactionDraftSummary struct {
+	Id            primitive.ObjectID  `json:"id"`
+	Name          string              `json:"name"`
+	Revision      int64               `json:"revision"`
+	BaseVersionId *primitive.ObjectID `json:"baseVersionId,omitempty"`
+	RegionCount   int                 `json:"regionCount"`
+	KeyframeCount int                 `json:"keyframeCount"`
+	CreatedAt     int64               `json:"createdAt,omitempty"`
+	CreatedBy     string              `json:"createdBy,omitempty"`
+	UpdatedAt     int64               `json:"updatedAt,omitempty"`
+	UpdatedBy     string              `json:"updatedBy,omitempty"`
+}
+
+// Summary returns the draft without its plan.
+func (d RedactionDraft) Summary() RedactionDraftSummary {
+	return RedactionDraftSummary{
+		Id:            d.Id,
+		Name:          d.Name,
+		Revision:      d.Revision,
+		BaseVersionId: d.BaseVersionId,
+		RegionCount:   d.RegionCount,
+		KeyframeCount: d.KeyframeCount,
+		CreatedAt:     d.CreatedAt,
+		CreatedBy:     d.CreatedBy,
+		UpdatedAt:     d.UpdatedAt,
+		UpdatedBy:     d.UpdatedBy,
+	}
+}
+
+// NormalizeRedactionDraftName trims a draft name and checks it: not empty
+// and at most MaxRedactionDraftNameLength characters.
+func NormalizeRedactionDraftName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", fmt.Errorf("redaction draft: name is required")
+	}
+	if length := utf8.RuneCountInString(name); length > MaxRedactionDraftNameLength {
+		return "", fmt.Errorf("redaction draft: name has %d characters, at most %d allowed", length, MaxRedactionDraftNameLength)
+	}
+	return name, nil
+}
+
+// Validate checks that the draft is well formed: an id, a name within
+// bounds and a well-formed plan. The plan may be empty or draw nothing.
+func (d *RedactionDraft) Validate() error {
+	if d.Id.IsZero() {
+		return fmt.Errorf("redaction draft: id is required")
+	}
+	if name, err := NormalizeRedactionDraftName(d.Name); err != nil {
+		return err
+	} else if name != d.Name {
+		return fmt.Errorf("redaction draft: name must not start or end with whitespace")
+	}
+	return d.Plan.Validate()
+}
+
+// ValidateRedactionDrafts checks the drafts of one source: each is well
+// formed, ids are unique, and together they stay within
+// MaxRedactionDraftsPerSource and MaxRedactionDraftKeyframesPerSource.
+func ValidateRedactionDrafts(drafts []RedactionDraft) error {
+	if len(drafts) > MaxRedactionDraftsPerSource {
+		return fmt.Errorf("redaction drafts: %d drafts, at most %d allowed", len(drafts), MaxRedactionDraftsPerSource)
+	}
+	seen := make(map[primitive.ObjectID]bool, len(drafts))
+	keyframes := 0
+	for i := range drafts {
+		if err := drafts[i].Validate(); err != nil {
+			return fmt.Errorf("draft %d: %w", i, err)
+		}
+		if seen[drafts[i].Id] {
+			return fmt.Errorf("redaction drafts: duplicate id %s", drafts[i].Id.Hex())
+		}
+		seen[drafts[i].Id] = true
+		keyframes += drafts[i].Plan.KeyframeCount()
+	}
+	if keyframes > MaxRedactionDraftKeyframesPerSource {
+		return fmt.Errorf("redaction drafts: %d keyframes, at most %d allowed", keyframes, MaxRedactionDraftKeyframesPerSource)
+	}
+	return nil
 }
 
 // RedactionLimits bounds the size of a plan.
