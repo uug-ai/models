@@ -522,9 +522,10 @@ type CreateMediaEditRequest struct {
 	// Redaction is the plan to render. Required when Action = "redaction"
 	// and EditType = "regions", and not allowed otherwise.
 	Redaction *models.RedactionPlan `json:"redaction,omitempty"`
-	// DraftRevision is the revision of the source's redaction draft this
-	// edit was made from. When it equals the stored revision, the draft is
-	// removed once the edit is created.
+	// DraftId and DraftRevision name the redaction draft of the source this
+	// edit was made from. When the stored draft still has that revision, it
+	// is removed once the edit is created. Both are needed to remove one.
+	DraftId       string `json:"draftId,omitempty"`
 	DraftRevision *int64 `json:"draftRevision,omitempty"`
 }
 
@@ -602,22 +603,46 @@ type GetCaseMediaRedactionErrorResponse struct {
 	ErrorResponse
 }
 
-// SaveCaseMediaRedactionDraftRequest is the body of
-// PUT /tasks/{taskId}/media/{caseMediaId}/redaction-draft, which saves
-// the redaction draft of a Role = "source" row.
-//
-// Revision is the revision the editor loaded, 0 when the source had no
-// draft. The save is refused with 409 when the stored revision differs,
-// so two people do not overwrite each other without noticing.
-type SaveCaseMediaRedactionDraftRequest struct {
-	Plan     models.RedactionPlan `json:"plan"`
-	Revision int64                `json:"revision"`
+// CreateCaseMediaRedactionDraftRequest is the body of
+// POST /tasks/{taskId}/media/{caseMediaId}/redaction-drafts, which saves a
+// redaction plan as a new named draft of a Role = "source" row.
+type CreateCaseMediaRedactionDraftRequest struct {
+	Name string               `json:"name"`
+	Plan models.RedactionPlan `json:"plan"`
 	// BaseVersionId is the edit row the draft started from, if any.
 	BaseVersionId string `json:"baseVersionId,omitempty"`
 }
 
-// CaseMediaRedactionDraftResponse is the result of reading or saving a
-// redaction draft. Draft is nil when the source has none.
+// UpdateCaseMediaRedactionDraftRequest is the body of
+// PUT /tasks/{taskId}/media/{caseMediaId}/redaction-drafts/{draftId}, which
+// renames a draft, replaces its plan, or both. A field left out keeps its
+// stored value.
+//
+// Revision is the revision the editor loaded. The update is refused with
+// 409 when the stored revision differs, so two people do not overwrite each
+// other without noticing.
+type UpdateCaseMediaRedactionDraftRequest struct {
+	Name     *string               `json:"name,omitempty"`
+	Plan     *models.RedactionPlan `json:"plan,omitempty"`
+	Revision int64                 `json:"revision"`
+	// BaseVersionId is the edit row the draft started from, if any. It is
+	// only read together with Plan.
+	BaseVersionId string `json:"baseVersionId,omitempty"`
+}
+
+// ListCaseMediaRedactionDraftsResponse lists the drafts of a source without
+// their plans, most recently saved first.
+type ListCaseMediaRedactionDraftsResponse struct {
+	Drafts []models.RedactionDraftSummary `json:"drafts"`
+}
+
+type ListCaseMediaRedactionDraftsSuccessResponse struct {
+	SuccessResponse
+	Data ListCaseMediaRedactionDraftsResponse `json:"data"`
+}
+
+// CaseMediaRedactionDraftResponse is the result of reading, creating or
+// updating one redaction draft. Draft is nil after a delete.
 type CaseMediaRedactionDraftResponse struct {
 	Draft *models.RedactionDraft `json:"draft"`
 }

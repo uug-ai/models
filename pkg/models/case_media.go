@@ -77,11 +77,11 @@ type CaseMedia struct {
 	// media list leaves it out; it is fetched per edit.
 	Redaction *RedactionPlan `json:"redaction,omitempty" bson:"redaction,omitempty"`
 
-	// RedactionDraft is a plan saved without rendering it. Only
-	// meaningful on Role = "source" rows: one draft per source, shared
-	// by everyone who may edit the case. The case media list leaves it
-	// out.
-	RedactionDraft *RedactionDraft `json:"redactionDraft,omitempty" bson:"redaction_draft,omitempty"`
+	// RedactionDrafts are named plans saved without rendering them. Only
+	// meaningful on Role = "source" rows: up to
+	// MaxRedactionDraftsPerSource per source, shared by everyone who may
+	// edit the case. The case media list leaves them out.
+	RedactionDrafts []RedactionDraft `json:"redactionDrafts,omitempty" bson:"redaction_drafts,omitempty"`
 
 	// OriginAttachmentId marks a Role=source row that was materialised
 	// from a video CaseAttachment (see the case_attachments collection)
@@ -270,11 +270,9 @@ func (cm *CaseMedia) Validate() error {
 		if cm.Redaction != nil {
 			return fmt.Errorf("case_media: source row must not set redaction")
 		}
-		if cm.RedactionDraft != nil {
-			// A draft may be empty or draw nothing; it only has to be well formed.
-			if err := cm.RedactionDraft.Plan.Validate(); err != nil {
-				return fmt.Errorf("case_media: redactionDraft: %w", err)
-			}
+		// A draft may be empty or draw nothing; it only has to be well formed.
+		if err := ValidateRedactionDrafts(cm.RedactionDrafts); err != nil {
+			return fmt.Errorf("case_media: redactionDrafts: %w", err)
 		}
 		if cm.Status == "" {
 			// Sources are inherently completed; reject implicit empty
@@ -289,8 +287,8 @@ func (cm *CaseMedia) Validate() error {
 		if cm.SelectedVersionId != nil {
 			return fmt.Errorf("case_media: edit row must not set selectedVersionId")
 		}
-		if cm.RedactionDraft != nil {
-			return fmt.Errorf("case_media: edit row must not set redactionDraft")
+		if len(cm.RedactionDrafts) > 0 {
+			return fmt.Errorf("case_media: edit row must not set redactionDrafts")
 		}
 		if cm.Redaction != nil && (cm.Action != CaseMediaActionRedaction || cm.EditType != CaseMediaEditTypeRegions) {
 			return fmt.Errorf("case_media: redaction is only allowed on a redaction edit with editType %q", CaseMediaEditTypeRegions)

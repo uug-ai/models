@@ -398,36 +398,60 @@ func TestCaseMediaValidateRegionsEdit(t *testing.T) {
 
 	draftOnEdit := redactionEditRow(CaseMediaEditTypeRegions)
 	draftOnEdit.Redaction = &plan
-	draftOnEdit.RedactionDraft = &RedactionDraft{Plan: plan, Revision: 1}
-	if err := draftOnEdit.Validate(); err == nil || !strings.Contains(err.Error(), "redactionDraft") {
+	draftOnEdit.RedactionDrafts = []RedactionDraft{{Id: primitive.NewObjectID(), Name: "Draft", Plan: plan, Revision: 1}}
+	if err := draftOnEdit.Validate(); err == nil || !strings.Contains(err.Error(), "redactionDrafts") {
 		t.Fatalf("edit row with a draft: error = %v", err)
 	}
 }
 
-func TestCaseMediaValidateRedactionDraftOnSource(t *testing.T) {
+func TestCaseMediaValidateRedactionDraftsOnSource(t *testing.T) {
 	plan := validRedactionPlan()
+	draft := func(name string, plan RedactionPlan) RedactionDraft {
+		return RedactionDraft{Id: primitive.NewObjectID(), Name: name, Plan: plan, Revision: 1}
+	}
 
 	source := redactionSourceRow()
 	if err := source.Validate(); err != nil {
 		t.Fatalf("source row without a draft: %v", err)
 	}
 
-	source.RedactionDraft = &RedactionDraft{Plan: plan, Revision: 3}
+	source.RedactionDrafts = []RedactionDraft{draft("Faces only", plan), draft("Faces only", plan)}
 	if err := source.Validate(); err != nil {
-		t.Fatalf("source row with a draft: %v", err)
+		t.Fatalf("source row with two drafts of the same name: %v", err)
 	}
 
 	// A draft may be empty or draw nothing.
-	source.RedactionDraft = &RedactionDraft{Plan: RedactionPlan{SchemaVersion: RedactionPlanSchemaVersion}, Revision: 1}
+	source.RedactionDrafts = []RedactionDraft{draft("Empty", RedactionPlan{SchemaVersion: RedactionPlanSchemaVersion})}
 	if err := source.Validate(); err != nil {
 		t.Fatalf("source row with an empty draft: %v", err)
 	}
 
 	malformed := validRedactionPlan()
 	malformed.Regions[0].Style.Mode = "emoji"
-	source.RedactionDraft = &RedactionDraft{Plan: malformed, Revision: 1}
-	if err := source.Validate(); err == nil || !strings.Contains(err.Error(), "redactionDraft") {
+	source.RedactionDrafts = []RedactionDraft{draft("Malformed", malformed)}
+	if err := source.Validate(); err == nil || !strings.Contains(err.Error(), "redactionDrafts") {
 		t.Fatalf("source row with a malformed draft: error = %v", err)
+	}
+
+	rejected := map[string][]RedactionDraft{
+		"no id":         {{Name: "Draft", Plan: plan}},
+		"no name":       {draft("", plan)},
+		"padded name":   {draft(" Draft ", plan)},
+		"name too long": {draft(strings.Repeat("n", MaxRedactionDraftNameLength+1), plan)},
+		"duplicate id":  func() []RedactionDraft { d := draft("Draft", plan); return []RedactionDraft{d, d} }(),
+		"too many drafts": func() []RedactionDraft {
+			drafts := make([]RedactionDraft, MaxRedactionDraftsPerSource+1)
+			for i := range drafts {
+				drafts[i] = draft("Draft", plan)
+			}
+			return drafts
+		}(),
+	}
+	for name, drafts := range rejected {
+		source.RedactionDrafts = drafts
+		if err := source.Validate(); err == nil || !strings.Contains(err.Error(), "redactionDrafts") {
+			t.Fatalf("source row with %s: error = %v", name, err)
+		}
 	}
 
 	withPlan := redactionSourceRow()
@@ -444,7 +468,12 @@ func TestCaseMediaStoresPlanAndDraftUnderTheirOwnFields(t *testing.T) {
 	edit := redactionEditRow(CaseMediaEditTypeRegions)
 	edit.Redaction = &plan
 	source := redactionSourceRow()
-	source.RedactionDraft = &RedactionDraft{Plan: plan, Revision: 4, BaseVersionId: &baseID, UpdatedAt: 1764064800, UpdatedBy: "user-1"}
+	draftID := primitive.NewObjectID()
+	source.RedactionDrafts = []RedactionDraft{{
+		Id: draftID, Name: "Faces only", Plan: plan, Revision: 4, BaseVersionId: &baseID,
+		RegionCount: len(plan.Regions), KeyframeCount: plan.KeyframeCount(),
+		CreatedAt: 1764064000, CreatedBy: "user-0", UpdatedAt: 1764064800, UpdatedBy: "user-1",
+	}}
 
 	var storedEdit, storedSource bson.M
 	for row, into := range map[*CaseMedia]*bson.M{&edit: &storedEdit, &source: &storedSource} {
@@ -463,19 +492,25 @@ func TestCaseMediaStoresPlanAndDraftUnderTheirOwnFields(t *testing.T) {
 	if _, ok := storedEdit["redaction"].(bson.M); !ok {
 		t.Fatalf("edit row stores no redaction document: %v", storedEdit["redaction"])
 	}
-	if _, ok := storedEdit["redaction_draft"]; ok {
-		t.Fatal("edit row stores a redaction_draft")
+	if _, ok := storedEdit["redaction_drafts"]; ok {
+		t.Fatal("edit row stores redaction_drafts")
 	}
 	if _, ok := storedEdit["params"]; ok {
 		t.Fatal("edit row with a plan stores params")
 	}
 
-	draft, ok := storedSource["redaction_draft"].(bson.M)
-	if !ok {
-		t.Fatalf("source row stores no redaction_draft document: %v", storedSource["redaction_draft"])
+	drafts, ok := storedSource["redaction_drafts"].(bson.A)
+	if !ok || len(drafts) != 1 {
+		t.Fatalf("source row stores no redaction_drafts array of one: %v", storedSource["redaction_drafts"])
 	}
-	if draft["revision"] != int64(4) || draft["base_version_id"] != baseID || draft["updated_by"] != "user-1" {
-		t.Fatalf("redaction_draft fields did not store as expected: %v", draft)
+	draft, ok := drafts[0].(bson.M)
+	if !ok {
+		t.Fatalf("redaction_drafts holds no document: %v", drafts[0])
+	}
+	if draft["id"] != draftID || draft["name"] != "Faces only" || draft["revision"] != int64(4) ||
+		draft["base_version_id"] != baseID || draft["updated_by"] != "user-1" || draft["created_by"] != "user-0" ||
+		draft["region_count"] != int32(len(plan.Regions)) || draft["keyframe_count"] != int32(plan.KeyframeCount()) {
+		t.Fatalf("redaction_drafts fields did not store as expected: %v", draft)
 	}
 	if _, ok := storedSource["redaction"]; ok {
 		t.Fatal("source row stores a redaction")
@@ -490,7 +525,76 @@ func TestCaseMediaStoresPlanAndDraftUnderTheirOwnFields(t *testing.T) {
 	if _, ok := plain["redaction"]; ok {
 		t.Fatal("row without a plan stores redaction")
 	}
-	if _, ok := plain["redaction_draft"]; ok {
-		t.Fatal("row without a draft stores redaction_draft")
+	if _, ok := plain["redaction_drafts"]; ok {
+		t.Fatal("row without a draft stores redaction_drafts")
+	}
+}
+
+func TestRedactionDraftSummaryLeavesThePlanOut(t *testing.T) {
+	plan := validRedactionPlan()
+	baseID := primitive.NewObjectID()
+	draft := RedactionDraft{
+		Id: primitive.NewObjectID(), Name: "Faces only", Plan: plan, Revision: 2, BaseVersionId: &baseID,
+		RegionCount: len(plan.Regions), KeyframeCount: plan.KeyframeCount(),
+		CreatedAt: 10, CreatedBy: "user-0", UpdatedAt: 20, UpdatedBy: "user-1",
+	}
+	summary := draft.Summary()
+	if summary.Id != draft.Id || summary.Name != draft.Name || summary.Revision != 2 || summary.BaseVersionId != &baseID ||
+		summary.RegionCount != draft.RegionCount || summary.KeyframeCount != draft.KeyframeCount ||
+		summary.CreatedAt != 10 || summary.CreatedBy != "user-0" || summary.UpdatedAt != 20 || summary.UpdatedBy != "user-1" {
+		t.Fatalf("Summary() = %+v, does not mirror the draft", summary)
+	}
+	raw, err := json.Marshal(summary)
+	if err != nil {
+		t.Fatalf("json.Marshal() error = %v", err)
+	}
+	if strings.Contains(string(raw), "plan") || strings.Contains(string(raw), "regions") {
+		t.Fatalf("summary carries the plan: %s", raw)
+	}
+}
+
+func TestNormalizeRedactionDraftName(t *testing.T) {
+	if name, err := NormalizeRedactionDraftName("  Faces only  "); err != nil || name != "Faces only" {
+		t.Fatalf("NormalizeRedactionDraftName() = %q, %v", name, err)
+	}
+	longest := strings.Repeat("é", MaxRedactionDraftNameLength)
+	if name, err := NormalizeRedactionDraftName(longest); err != nil || name != longest {
+		t.Fatalf("a name of the most characters allowed was refused: %v", err)
+	}
+	for _, name := range []string{"", "   ", longest + "é"} {
+		if _, err := NormalizeRedactionDraftName(name); err == nil {
+			t.Fatalf("NormalizeRedactionDraftName(%q) was accepted", name)
+		}
+	}
+}
+
+func TestValidateRedactionDraftsBoundsKeyframesOverAllDrafts(t *testing.T) {
+	// Each draft is within the bounds of one plan; together they are not.
+	limits := DefaultRedactionLimits()
+	perDraft := limits.MaxKeyframes
+	if perDraft*MaxRedactionDraftsPerSource <= MaxRedactionDraftKeyframesPerSource {
+		t.Skip("the per-source bound cannot be exceeded by drafts that are each within the plan bound")
+	}
+	large := validRedactionPlan()
+	region := large.Regions[0]
+	region.Keyframes = make([]RedactionKeyframe, perDraft)
+	for i := range region.Keyframes {
+		region.Keyframes[i] = RedactionKeyframe{Frame: int64(i), X1: 0.1, Y1: 0.1, X2: 0.2, Y2: 0.2}
+	}
+	region.Start, region.End = 0, int64(perDraft-1)
+	large.Regions = []RedactionRegion{region}
+	if err := large.Validate(); err != nil {
+		t.Fatalf("the large plan is not valid on its own: %v", err)
+	}
+	count := MaxRedactionDraftKeyframesPerSource/perDraft + 1
+	drafts := make([]RedactionDraft, count)
+	for i := range drafts {
+		drafts[i] = RedactionDraft{Id: primitive.NewObjectID(), Name: "Large", Plan: large, Revision: 1}
+	}
+	if err := ValidateRedactionDrafts(drafts[:count-1]); err != nil {
+		t.Fatalf("drafts within the bound were refused: %v", err)
+	}
+	if err := ValidateRedactionDrafts(drafts); err == nil || !strings.Contains(err.Error(), "keyframes") {
+		t.Fatalf("drafts over the keyframe bound: error = %v", err)
 	}
 }
