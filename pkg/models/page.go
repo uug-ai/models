@@ -13,6 +13,9 @@ const (
 	PermissionMediaPage        Permission = "media.page"
 	PermissionDaysPage         Permission = "days.page"
 	PermissionAnalyticsPage    Permission = "analytics.page"
+	// PermissionMarkersPage shows the Marker overview, under Analytics: a
+	// holder needs analytics.page as well. It has no legacy pages.* name.
+	PermissionMarkersPage      Permission = "markers.page"
 	PermissionWatchlistPage    Permission = "watchlist.page"
 	PermissionCasesPage        Permission = "cases.page"
 	PermissionAlertsPage       Permission = "alerts.page"
@@ -104,6 +107,7 @@ var pagePermissions = []Permission{
 	PermissionMediaPage,
 	PermissionDaysPage,
 	PermissionAnalyticsPage,
+	PermissionMarkersPage,
 	PermissionWatchlistPage,
 	PermissionCasesPage,
 	PermissionAlertsPage,

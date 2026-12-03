@@ -30,7 +30,8 @@ var viewerPermissions = []Permission{
 // structure. No deletes (a creator still deletes what they created, a
 // relationship rule), no device configuration, recording mode or logs, no
 // forwarding, case moderation or membership, channels, project settings or
-// access.
+// access. The Marker overview (markers.page) starts at Editor; exporting
+// markers (markers.export) stays with Project admin.
 var editorPermissions = append(append([]Permission{}, viewerPermissions...),
 	PermissionPTZPresets, PermissionIOTrigger, PermissionDevicesUpdate,
 	PermissionMediaUpdate, PermissionMediaExport, PermissionMediaShare, PermissionMediaRedact,
@@ -42,7 +43,7 @@ var editorPermissions = append(append([]Permission{}, viewerPermissions...),
 	PermissionLabelsCreate, PermissionLabelsUpdate,
 	PermissionAlertsRead, PermissionAlertsCreate, PermissionAlertsUpdate,
 	PermissionDetectionsRead,
-	PermissionAlertsPage, PermissionWorkflowsPage, PermissionSettingsPage,
+	PermissionAlertsPage, PermissionWorkflowsPage, PermissionSettingsPage, PermissionMarkersPage,
 )
 
 // organisationManagerPermissions administer members, roles, teams and the

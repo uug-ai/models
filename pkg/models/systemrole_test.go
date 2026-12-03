@@ -1,6 +1,7 @@
 package models
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -123,5 +124,46 @@ func TestSystemRolesListTheirPages(t *testing.T) {
 				t.Errorf("%s: page %s = %v but %s = %v", key, page, slices.Contains(held, page), needs, slices.Contains(held, needs))
 			}
 		}
+	}
+}
+
+// The Marker overview opens for Editor and up, and for the legacy editor and
+// admin tiers; exporting it is Project admin's and the legacy admin tier's.
+// Every one of them keeps markers.read, which the recording pages use.
+func TestMarkerOverviewAccess(t *testing.T) {
+	for _, tc := range []struct {
+		key          RoleKey
+		page, export bool
+	}{
+		{RoleKeyViewer, false, false},
+		{RoleKeyEditor, true, false},
+		{RoleKeyProjectAdmin, true, true},
+		{RoleKeyLegacyGuest, false, false},
+		{RoleKeyLegacyEditor, true, false},
+		{RoleKeyLegacyAdmin, true, true},
+	} {
+		role, ok := BuiltInRole(tc.key)
+		if !ok {
+			t.Fatalf("%s is not a built-in role", tc.key)
+		}
+		held := ExpandPermissions(role.Permissions)
+		if !slices.Contains(held, PermissionMarkersRead) {
+			t.Errorf("%s lost markers.read", tc.key)
+		}
+		if got := slices.Contains(held, PermissionMarkersPage); got != tc.page {
+			t.Errorf("%s: markers.page = %v, want %v", tc.key, got, tc.page)
+		}
+		if got := slices.Contains(held, PermissionMarkersExport); got != tc.export {
+			t.Errorf("%s: markers.export = %v, want %v", tc.key, got, tc.export)
+		}
+		if tc.page && !slices.Contains(held, PermissionAnalyticsPage) {
+			t.Errorf("%s: markers.page without analytics.page, the page it sits under", tc.key)
+		}
+	}
+	if _, err := ParsePermission(string(PermissionMarkersExport)); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateAccessTokenScopes([]Permission{PermissionMarkersExport}); !errors.Is(err, ErrAccessTokenScopeNotGrantable) {
+		t.Errorf("markers.export became a token scope: %v", err)
 	}
 }

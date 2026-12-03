@@ -135,6 +135,11 @@ func onPages(pages ...[]string) []string {
 // feature levels; see legacyGradedPages. Markers are written by integrations,
 // not on a page, and stay with every tier until access tokens are decided
 // (D9).
+//
+// The Marker overview (markers.page) is reached from the analytics page by
+// editors and admins, not guests, and only admins export it
+// (markers.export). Guests keep markers.read: the recording pages show
+// markers too.
 var legacyTierPageGrants = map[BaseRole][]legacyPageGrant{
 	// Not granted to guests although the API allows it: device edit, delete
 	// and device permission limits, and PTZ presets (D1); site, group, floor
@@ -175,7 +180,7 @@ var legacyTierPageGrants = map[BaseRole][]legacyPageGrant{
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist, legacyPageDashboard}), []Permission{PermissionMediaRead, PermissionMediaPlayHD}},
 		{legacyMediaPages, []Permission{PermissionMediaUpdate, PermissionMediaForward, PermissionDaysRead}},
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist}), []Permission{PermissionMediaShare}},
-		{[]string{legacyPageAnalytics}, []Permission{PermissionAnalyticsRead, PermissionMarkersRead}},
+		{[]string{legacyPageAnalytics}, []Permission{PermissionAnalyticsRead, PermissionMarkersRead, PermissionMarkersPage}},
 		{[]string{legacyPageWatchlist}, []Permission{PermissionNotificationsRead, PermissionNotificationsUpdate}},
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist, legacyPageTasks}), []Permission{PermissionCasesCreate}},
 		{[]string{legacyPageTasks}, []Permission{
@@ -214,7 +219,7 @@ var legacyTierPageGrants = map[BaseRole][]legacyPageGrant{
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist, legacyPageDashboard}), []Permission{PermissionMediaRead, PermissionMediaPlayHD}},
 		{legacyMediaPages, []Permission{PermissionMediaUpdate, PermissionMediaForward, PermissionDaysRead}},
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist}), []Permission{PermissionMediaShare}},
-		{[]string{legacyPageAnalytics}, []Permission{PermissionAnalyticsRead, PermissionMarkersRead}},
+		{[]string{legacyPageAnalytics}, []Permission{PermissionAnalyticsRead, PermissionMarkersRead, PermissionMarkersPage, PermissionMarkersExport}},
 		{[]string{legacyPageWatchlist}, []Permission{PermissionNotificationsRead, PermissionNotificationsUpdate}},
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist, legacyPageTasks}), []Permission{PermissionCasesCreate}},
 		{[]string{legacyPageTasks}, []Permission{
