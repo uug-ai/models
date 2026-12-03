@@ -311,7 +311,19 @@ type OrganisationUser struct {
 	// Status: a membership is only effectively active when Status is
 	// MembershipStatusActive AND ExpiresAt is unset or in the future.
 	ExpiresAt time.Time `json:"expiresAt" bson:"expiresAt,omitempty"`
-	Audit     Audit     `json:"audit" bson:"audit"`
+	// ClosedByConnectionId is the identity provider connection whose SCIM
+	// delete closed (revoked) the membership. While it is set, only that
+	// connection provisioning the person again, or an invitation from a
+	// person in Hub, reopens it: another connection's sign-in, SCIM or
+	// invitation does not (RBAC spec 4.16, decision 9).
+	ClosedByConnectionId primitive.ObjectID `json:"closedByConnectionId,omitempty" bson:"closedByConnectionId,omitempty"`
+	Audit                Audit              `json:"audit" bson:"audit"`
+}
+
+// ClosedByConnection returns the identity provider connection whose SCIM
+// delete closed the membership, if one did.
+func (u OrganisationUser) ClosedByConnection() (primitive.ObjectID, bool) {
+	return u.ClosedByConnectionId, u.Status == MembershipStatusRevoked && !u.ClosedByConnectionId.IsZero()
 }
 
 // IsExpired reports whether the membership has a set expiry that is in the past.
