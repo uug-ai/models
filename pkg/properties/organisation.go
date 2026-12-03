@@ -123,6 +123,7 @@ const (
 	OrganisationUserJoinedAt = "joinedAt"
 	OrganisationUserSource = "source"
 	OrganisationUserExpiresAt = "expiresAt"
+	OrganisationUserClosedByConnectionId = "closedByConnectionId"
 	OrganisationUserAudit = "audit"
 )
 
