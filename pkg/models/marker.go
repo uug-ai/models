@@ -8,12 +8,17 @@ import (
 const (
 	PermissionMarkersRead  Permission = "markers.read"
 	PermissionMarkersWrite Permission = "markers.write"
-	PermissionMarkersAll   Permission = "markers.all"
+	// PermissionMarkersExport lets marker data leave the system as a file, on
+	// every surface that offers it (the Marker overview export today). Reading
+	// markers on screen needs markers.read only.
+	PermissionMarkersExport Permission = "markers.export"
+	PermissionMarkersAll    Permission = "markers.all"
 )
 
 var markerPermissions = []Permission{
 	PermissionMarkersRead,
 	PermissionMarkersWrite,
+	PermissionMarkersExport,
 }
 
 // MarkerPermissions returns the canonical marker permission catalog.

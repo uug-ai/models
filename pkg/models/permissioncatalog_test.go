@@ -83,6 +83,7 @@ func TestMarkerPermissionsStableOrder(t *testing.T) {
 	want := []Permission{
 		PermissionMarkersRead,
 		PermissionMarkersWrite,
+		PermissionMarkersExport,
 	}
 	if got := MarkerPermissions(); !slices.Equal(got, want) {
 		t.Fatalf("MarkerPermissions() = %v, want %v", got, want)

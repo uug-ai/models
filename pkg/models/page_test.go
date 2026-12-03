@@ -10,9 +10,31 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
+// pagesWithoutLegacyAlias are pages added after the pages.* names were
+// retired: no role was ever stored with an older name for them.
+var pagesWithoutLegacyAlias = []Permission{PermissionMarkersPage}
+
 func TestPagePermissionAliases(t *testing.T) {
-	if len(legacyPageAliases) != len(PagePermissions())+len(OrganisationPagePermissions()) {
-		t.Fatal("every page must have exactly one compatibility alias")
+	aliased := map[Permission]int{}
+	for _, canonical := range legacyPageAliases {
+		aliased[canonical]++
+	}
+	for _, page := range slices.Concat(PagePermissions(), OrganisationPagePermissions()) {
+		want := 1
+		if slices.Contains(pagesWithoutLegacyAlias, page) {
+			want = 0
+		}
+		if aliased[page] != want {
+			t.Errorf("%s has %d compatibility aliases, want %d", page, aliased[page], want)
+		}
+	}
+	if len(legacyPageAliases)+len(pagesWithoutLegacyAlias) != len(PagePermissions())+len(OrganisationPagePermissions()) {
+		t.Fatal("every page must have exactly one compatibility alias, or be listed in pagesWithoutLegacyAlias")
+	}
+	for _, page := range pagesWithoutLegacyAlias {
+		if _, err := ParsePermission("pages." + strings.TrimSuffix(string(page), ".page")); !errors.Is(err, ErrPermissionUnknown) {
+			t.Errorf("%s gained a legacy pages.* name: %v", page, err)
+		}
 	}
 	for legacy, canonical := range legacyPageAliases {
 		t.Run(string(legacy), func(t *testing.T) {
