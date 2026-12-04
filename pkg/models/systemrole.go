@@ -17,11 +17,15 @@ import "slices"
 // decides whether HD is available at all.
 // No PTZ (moving a camera affects everyone watching it) and no export or share
 // (data leaving the system).
+// No cases.read (case-visibility spec C1): Viewer and Editor see the cases
+// they created or are assigned to, not every case of the project. The cases
+// page stays, because those cases live there. Project admin and Owner keep
+// cases.read.
 var viewerPermissions = []Permission{
 	PermissionDevicesRead, PermissionLiveStream,
 	PermissionMediaRead, PermissionMediaPlayHD, PermissionDaysRead, PermissionMarkersRead, PermissionWorkflowRunsRead,
 	PermissionSitesRead, PermissionGroupsRead, PermissionFloorPlansRead, PermissionVideowallsRead, PermissionIORead, PermissionLabelsRead,
-	PermissionNotificationsRead, PermissionAnalyticsRead, PermissionCasesRead,
+	PermissionNotificationsRead, PermissionAnalyticsRead,
 	PermissionDashboardPage, PermissionLatestEventsPage, PermissionLivePage, PermissionVideowallsPage,
 	PermissionMediaPage, PermissionDaysPage, PermissionAnalyticsPage, PermissionWatchlistPage,
 	PermissionCasesPage, PermissionIOPage, PermissionDevicesPage, PermissionSitesPage, PermissionFloorPlansPage, PermissionGroupsPage,
@@ -95,9 +99,9 @@ func systemRoles() []Role {
 		systemRole(RoleKeyProjectAdmin, LevelProject, "Project admin",
 			"Everything in this one project, including device configuration, settings and who has access to this project.", allProjectPermissions()),
 		systemRole(RoleKeyEditor, LevelProject, "Editor",
-			"Works with cameras, recordings and cases, and creates and updates sites, groups and other project content. No deletes, device configuration or access.", editorPermissions),
+			"Works with cameras, recordings and the cases they created or are assigned to, and creates and updates sites, groups and other project content. No deletes, device configuration or access.", editorPermissions),
 		systemRole(RoleKeyViewer, LevelProject, "Viewer",
-			"Watches live and recorded video and reads everything in scope; changes nothing.", viewerPermissions),
+			"Watches live and recorded video and reads everything in scope except other people's cases; changes nothing.", viewerPermissions),
 	}
 }
 
