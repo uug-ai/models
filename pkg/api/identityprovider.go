@@ -33,6 +33,11 @@ const (
 	IdentityProviderScimTokenCreated IdentityProviderStatus = "identity_provider_scim_token_created"
 	// IdentityProviderScimTokenDeleted: the SCIM token was removed.
 	IdentityProviderScimTokenDeleted IdentityProviderStatus = "identity_provider_scim_token_deleted"
+	// IdentityProviderCheckSuccess: the issuer was checked; the response says
+	// whether sign-in can start with it.
+	IdentityProviderCheckSuccess IdentityProviderStatus = "identity_provider_check_success"
+	// IdentityProviderCheckFailed: the check could not run.
+	IdentityProviderCheckFailed IdentityProviderStatus = "identity_provider_check_failed"
 )
 
 // String returns the string representation of the identity provider status.
@@ -63,6 +68,8 @@ func (s IdentityProviderStatus) Translate(lang string) string {
 			IdentityProviderInUse:            "Teams are synced from this identity provider",
 			IdentityProviderScimTokenCreated: "SCIM token generated",
 			IdentityProviderScimTokenDeleted: "SCIM token removed",
+			IdentityProviderCheckSuccess:     "Identity provider checked",
+			IdentityProviderCheckFailed:      "Failed to check the identity provider",
 		},
 	}
 
@@ -225,5 +232,66 @@ type DeleteIdentityProviderConnectionSuccessResponse struct {
 	Data DeleteIdentityProviderConnectionResponse `json:"data"`
 }
 type DeleteIdentityProviderConnectionErrorResponse struct {
+	ErrorResponse
+}
+
+// IdentityProviderIssuerCheckKey names one step of an issuer check, in the
+// order sign-in needs them.
+type IdentityProviderIssuerCheckKey string
+
+const (
+	// IssuerCheckDiscovery: <issuer>/.well-known/openid-configuration
+	// answers 200 with a discovery document.
+	IssuerCheckDiscovery IdentityProviderIssuerCheckKey = "discovery"
+	// IssuerCheckIssuer: the document's issuer is exactly the issuer given
+	// (sign-in compares them exactly).
+	IssuerCheckIssuer IdentityProviderIssuerCheckKey = "issuer"
+	// IssuerCheckEndpoints: the document names the authorization and token
+	// endpoints and the signing keys.
+	IssuerCheckEndpoints IdentityProviderIssuerCheckKey = "endpoints"
+	// IssuerCheckCodeFlow: the provider supports the authorization code flow
+	// (and PKCE with S256 when it lists its methods), as Hub signs in.
+	IssuerCheckCodeFlow IdentityProviderIssuerCheckKey = "codeFlow"
+	// IssuerCheckKeys: the signing keys can be fetched and hold at least one
+	// key.
+	IssuerCheckKeys IdentityProviderIssuerCheckKey = "keys"
+)
+
+// IdentityProviderIssuerCheck is one step's outcome. A step after a failed
+// one that needs it is not run and not listed.
+type IdentityProviderIssuerCheck struct {
+	Key    IdentityProviderIssuerCheckKey `json:"key"`
+	Passed bool                           `json:"passed"`
+	// Detail says what Hub found, for example the HTTP status or the
+	// provider's own issuer.
+	Detail string `json:"detail,omitempty"`
+	// Hint says what to change, when Hub can tell.
+	Hint string `json:"hint,omitempty"`
+}
+
+// CheckIdentityProviderIssuer checks an issuer the way sign-in uses it,
+// before or after it is saved, without storing anything: it fetches the
+// discovery document, compares its issuer and fetches the signing keys.
+// @Router /identity-providers/check [post]
+type CheckIdentityProviderIssuerRequest struct {
+	Issuer string `json:"issuer"`
+}
+type CheckIdentityProviderIssuerResponse struct {
+	Issuer string `json:"issuer"`
+	// DiscoveryUrl is the address sign-in fetches first.
+	DiscoveryUrl string `json:"discoveryUrl"`
+	// Ok: every step passed, so sign-in can reach the provider with this
+	// issuer. The client id, secret and redirect URI are checked only by a
+	// sign-in.
+	Ok     bool                          `json:"ok"`
+	Checks []IdentityProviderIssuerCheck `json:"checks"`
+	// AuthorizationEndpoint is where sign-in sends the browser, once found.
+	AuthorizationEndpoint string `json:"authorizationEndpoint,omitempty"`
+}
+type CheckIdentityProviderIssuerSuccessResponse struct {
+	SuccessResponse
+	Data CheckIdentityProviderIssuerResponse `json:"data"`
+}
+type CheckIdentityProviderIssuerErrorResponse struct {
 	ErrorResponse
 }
