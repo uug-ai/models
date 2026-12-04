@@ -116,7 +116,7 @@ func TestSystemOrganisationRolesGrantNoProjectAccess(t *testing.T) {
 func TestSystemRolesListTheirPages(t *testing.T) {
 	pageNeeds := map[Permission]Permission{
 		PermissionLivePage: PermissionLivePreview, PermissionMediaPage: PermissionMediaRead,
-		PermissionCasesPage: PermissionCasesRead, PermissionDevicesPage: PermissionDevicesRead,
+		PermissionDevicesPage: PermissionDevicesRead,
 		PermissionSitesPage: PermissionSitesRead, PermissionAlertsPage: PermissionAlertsRead,
 		PermissionWorkflowsPage: PermissionWorkflowsRead, PermissionChannelsPage: PermissionChannelsRead,
 		PermissionSettingsPage: PermissionLabelsCreate,
@@ -127,6 +127,30 @@ func TestSystemRolesListTheirPages(t *testing.T) {
 			if slices.Contains(held, page) != slices.Contains(held, needs) {
 				t.Errorf("%s: page %s = %v but %s = %v", key, page, slices.Contains(held, page), needs, slices.Contains(held, needs))
 			}
+		}
+	}
+}
+
+// Viewer and Editor see only the cases they created or are assigned to (C1):
+// no cases.read, but the cases page, where those cases live. Project admin
+// reads every case of the project.
+func TestOnlyProjectAdminReadsEveryCase(t *testing.T) {
+	for _, tc := range []struct {
+		key   RoleKey
+		reads bool
+	}{{RoleKeyViewer, false}, {RoleKeyEditor, false}, {RoleKeyProjectAdmin, true}} {
+		held := ExpandPermissions(systemRoleFor(t, tc.key).Permissions)
+		if slices.Contains(held, PermissionCasesRead) != tc.reads {
+			t.Errorf("%s: cases.read = %v, want %v", tc.key, !tc.reads, tc.reads)
+		}
+		if !slices.Contains(held, PermissionCasesPage) {
+			t.Errorf("%s: no cases page", tc.key)
+		}
+	}
+	editor := systemRoleFor(t, RoleKeyEditor).Permissions
+	for _, permission := range []Permission{PermissionCasesCreate, PermissionCasesUpdate} {
+		if !slices.Contains(editor, permission) {
+			t.Errorf("editor lacks %s", permission)
 		}
 	}
 }
