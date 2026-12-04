@@ -153,6 +153,13 @@ func (c IdentityProviderConnection) Validate() error {
 	return nil
 }
 
+// ValidateIdentityProviderIssuer checks an issuer as Validate does: an
+// absolute URL without credentials, query or fragment, https (http only on a
+// loopback host).
+func ValidateIdentityProviderIssuer(issuer string) error {
+	return validateIssuer(issuer)
+}
+
 func validateIssuer(issuer string) error {
 	parsed, err := url.Parse(issuer)
 	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
