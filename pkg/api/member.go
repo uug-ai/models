@@ -31,6 +31,9 @@ const (
 	// MemberLegacyMode: the organisation has not been cut over to RBAC, so
 	// its members are still the legacy accounts (spec 7.3).
 	MemberLegacyMode MemberStatus = "member_legacy_mode"
+	// MemberCasesToInvalid: casesTo, who takes over the cases of a member
+	// being removed, is not another active member of the organisation.
+	MemberCasesToInvalid MemberStatus = "member_cases_to_invalid"
 )
 
 // String returns the string representation of the member status.
@@ -57,6 +60,7 @@ func (s MemberStatus) Translate(lang string) string {
 			MemberLastOwner:        "An organisation needs at least one owner",
 			MemberPrimaryOwner:     "The primary owner cannot be removed",
 			MemberLegacyMode:       "Members of this organisation are still managed as legacy accounts",
+			MemberCasesToInvalid:   "The cases can only go to another active member",
 		},
 	}
 
@@ -143,16 +147,50 @@ type GetMemberErrorResponse struct {
 // another organisation it starts at onboarding on its next sign-in. Nobody
 // removes themselves, only owners remove an owner (or a member holding an
 // owner-only permission), and the last and the primary owner stay.
+//
+// The cases the member reports, private ones included, are handed to
+// CasesTo, another active member, or without it to the member doing the
+// removal; the member also leaves the assignees of every case
+// (case-visibility spec C4).
 // @Router /members/{userId} [delete]
-type RemoveMemberRequest struct{}
+type RemoveMemberRequest struct {
+	// CasesTo is the user id of the member who takes over the cases; the
+	// query parameter casesTo.
+	CasesTo string `json:"casesTo,omitempty" form:"casesTo"`
+}
 type RemoveMemberResponse struct {
 	RemovedAssignments     int64 `json:"removedAssignments"`
 	RemovedTeamMemberships int64 `json:"removedTeamMemberships"`
+	// HandedOverCases is how many cases changed reporter, to CasesTo.
+	HandedOverCases int64  `json:"handedOverCases"`
+	CasesTo         string `json:"casesTo,omitempty"`
 }
 type RemoveMemberSuccessResponse struct {
 	SuccessResponse
 	Data RemoveMemberResponse `json:"data"`
 }
 type RemoveMemberErrorResponse struct {
+	ErrorResponse
+}
+
+// GetMemberCases counts the cases a member takes part in, for the removal
+// dialog: the cases they report move to another member, and they leave the
+// assignees of the others.
+// @Router /members/{userId}/cases [get]
+type GetMemberCasesRequest struct{}
+type GetMemberCasesResponse struct {
+	// Reported is how many cases the member reports, Private how many of
+	// those are private.
+	Reported int64 `json:"reported"`
+	Private  int64 `json:"private"`
+	// Assigned is how many cases they are assigned to without reporting
+	// them.
+	Assigned int64 `json:"assigned"`
+}
+type GetMemberCasesSuccessResponse struct {
+	SuccessResponse
+	Data GetMemberCasesResponse `json:"data"`
+}
+type GetMemberCasesErrorResponse struct {
 	ErrorResponse
 }

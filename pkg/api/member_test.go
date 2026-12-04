@@ -9,7 +9,7 @@ import (
 var memberStatuses = []MemberStatus{
 	MemberBindingFailed, MemberValidationFailed, MemberFound, MemberNotFound,
 	MemberGetAllSuccess, MemberGetAllFailed, MemberRemoveSuccess, MemberRemoveFailed,
-	MemberSelf, MemberOwnerOnly, MemberLastOwner, MemberPrimaryOwner, MemberLegacyMode,
+	MemberSelf, MemberOwnerOnly, MemberLastOwner, MemberPrimaryOwner, MemberLegacyMode, MemberCasesToInvalid,
 }
 
 func TestMemberStatusTranslate(t *testing.T) {
