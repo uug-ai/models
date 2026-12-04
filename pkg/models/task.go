@@ -18,6 +18,11 @@ const (
 	PermissionCasesManageMembership Permission = "cases.manageMembership"
 	// PermissionCasesModerateComments edits and removes other participants' comments.
 	PermissionCasesModerateComments Permission = "cases.moderateComments"
+	// PermissionCasesOversee finds and opens every case of the project,
+	// private ones included, and changes who reports it: the way back to a
+	// case whose participants have left. Owner only, and held through the
+	// Owner role alone (ownerRolePermissions), not by Project admin.
+	PermissionCasesOversee Permission = "cases.oversee"
 )
 
 var casePermissions = []Permission{
@@ -30,6 +35,7 @@ var casePermissions = []Permission{
 	PermissionCasesDelete,
 	PermissionCasesManageMembership,
 	PermissionCasesModerateComments,
+	PermissionCasesOversee,
 }
 
 // CasePermissions returns the canonical case permission catalog.

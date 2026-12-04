@@ -73,6 +73,7 @@ func TestCasePermissionsStableOrder(t *testing.T) {
 		PermissionCasesDelete,
 		PermissionCasesManageMembership,
 		PermissionCasesModerateComments,
+		PermissionCasesOversee,
 	}
 	if got := CasePermissions(); !slices.Equal(got, want) {
 		t.Fatalf("CasePermissions() = %v, want %v", got, want)
@@ -583,7 +584,7 @@ func TestOwnerOnlyPermissions(t *testing.T) {
 	ownerOnly := []Permission{
 		PermissionWorkflowsCreate, PermissionWorkflowsUpdate, PermissionWorkflowsDelete, PermissionWorkflowRunsUpdate,
 		PermissionDevicesDelete, PermissionDevicesManagePermissions, PermissionDevicesManageRecording, PermissionDevicesReadLogs,
-		PermissionChannelsPage, PermissionSubscriptionPage,
+		PermissionChannelsPage, PermissionSubscriptionPage, PermissionCasesOversee,
 	}
 	ownerOnly = append(ownerOnly, ChannelPermissions()...)
 	ownerOnly = append(ownerOnly, billingPermissions...)

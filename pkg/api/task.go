@@ -42,6 +42,9 @@ const (
 	TaskAttachmentNotFound      TaskStatus = "Task_attachment_not_found"
 	TaskAttachmentTooLarge      TaskStatus = "Task_attachment_too_large"
 	TaskAttachmentTypeRejected  TaskStatus = "Task_attachment_type_rejected"
+
+	// Handing a case to another reporter (POST /tasks/:id/reporter).
+	TaskReporterNotMember TaskStatus = "Task_reporter_not_member"
 )
 
 // String returns the string representation of the Task status
@@ -81,6 +84,8 @@ func (ms TaskStatus) Translate(lang string) string {
 			TaskAttachmentNotFound:      "Attachment not found on this case",
 			TaskAttachmentTooLarge:      "Attachment exceeds the size limit",
 			TaskAttachmentTypeRejected:  "Attachment file type is not allowed",
+
+			TaskReporterNotMember: "The new reporter is not a member of this organisation",
 		},
 	}
 
@@ -178,6 +183,10 @@ type TaskFilter struct {
 	Labels    []string `json:"labels" bson:"labels,omitempty"`
 	Status    []string `json:"status" bson:"status,omitempty"`
 	Offset    int      `json:"offset" bson:"offset,omitempty"`
+	// IncludePrivate lists other members' private cases too. Needs
+	// cases.oversee; a page that shows any is audited
+	// (case.private_listed, naming them).
+	IncludePrivate bool `json:"includePrivate,omitempty" bson:"includePrivate,omitempty"`
 }
 
 const (
@@ -399,6 +408,26 @@ type EditTaskRequest struct {
 	AssigneesProfile *[]string   `json:"assignees_profile,omitempty" bson:"assignees_profile,omitempty"`
 	NotifyAssignees  *bool       `json:"notify_assignees,omitempty" bson:"notify_assignees,omitempty"`
 	IsPrivate        *bool       `json:"is_private,omitempty" bson:"is_private,omitempty"`
+}
+
+// SetTaskReporterRequest hands a case to another member of the
+// organisation, who becomes its reporter (POST /tasks/:id/reporter). Needs
+// cases.oversee.
+type SetTaskReporterRequest struct {
+	ReporterId string `json:"reporterId" bson:"reporterId" binding:"required"`
+}
+
+type SetTaskReporterResponse struct {
+	Task models.Task `json:"task,omitempty" bson:"task,omitempty"`
+}
+
+type SetTaskReporterSuccessResponse struct {
+	SuccessResponse
+	Data SetTaskReporterResponse `json:"data,omitempty" bson:"data,omitempty"`
+}
+
+type SetTaskReporterErrorResponse struct {
+	ErrorResponse
 }
 
 type EditTaskResponse struct {
