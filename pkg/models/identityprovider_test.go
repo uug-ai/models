@@ -149,3 +149,18 @@ func TestScimTokenHashIsNeverSent(t *testing.T) {
 		t.Fatalf("group key %q", key)
 	}
 }
+
+func TestValidateIdentityProviderIssuer(t *testing.T) {
+	for issuer, valid := range map[string]bool{
+		"https://login.microsoftonline.com/tenant/v2.0": true,
+		"http://localhost:8180/realms/hub":              true,
+		"http://login.example.com":                      false,
+		"https://login.example.com?x=1":                 false,
+		"https://user@login.example.com":                false,
+		"login.example.com":                             false,
+	} {
+		if err := ValidateIdentityProviderIssuer(issuer); (err == nil) != valid {
+			t.Errorf("%s: %v", issuer, err)
+		}
+	}
+}
