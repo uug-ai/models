@@ -117,7 +117,7 @@ func TestSystemRolesListTheirPages(t *testing.T) {
 	pageNeeds := map[Permission]Permission{
 		PermissionLivePage: PermissionLivePreview, PermissionMediaPage: PermissionMediaRead,
 		PermissionDevicesPage: PermissionDevicesRead,
-		PermissionSitesPage: PermissionSitesRead, PermissionAlertsPage: PermissionAlertsRead,
+		PermissionSitesPage:   PermissionSitesRead, PermissionAlertsPage: PermissionAlertsRead,
 		PermissionWorkflowsPage: PermissionWorkflowsRead, PermissionChannelsPage: PermissionChannelsRead,
 		PermissionSettingsPage: PermissionLabelsCreate,
 	}
