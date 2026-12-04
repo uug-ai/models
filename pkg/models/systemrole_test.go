@@ -32,8 +32,12 @@ func TestSystemProjectRolesNest(t *testing.T) {
 func TestProjectAdminHoldsEveryProjectPermission(t *testing.T) {
 	admin := ExpandPermissions(systemRoleFor(t, RoleKeyProjectAdmin).Permissions)
 	for _, definition := range PermissionDefinitions() {
-		if definition.Level == LevelProject && !slices.Contains(admin, definition.Permission) {
+		ownerRole := slices.Contains(ownerRolePermissions, definition.Permission)
+		if definition.Level == LevelProject && !ownerRole && !slices.Contains(admin, definition.Permission) {
 			t.Errorf("project admin lacks %s", definition.Permission)
+		}
+		if ownerRole && slices.Contains(admin, definition.Permission) {
+			t.Errorf("project admin holds %s, which only the Owner role holds", definition.Permission)
 		}
 	}
 	if !slices.Contains(admin, PermissionProjectManageAccess) {

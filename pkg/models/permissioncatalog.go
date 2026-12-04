@@ -73,7 +73,7 @@ var permissionGroups = []permissionGroup{
 	// Project-level resources.
 	{level: LevelProject, permissions: markerPermissions},
 	{level: LevelProject, permissions: mediaPermissions},
-	{level: LevelProject, permissions: casePermissions},
+	{level: LevelProject, permissions: casePermissions, ownerOnly: []Permission{PermissionCasesOversee}},
 	{level: LevelProject, permissions: workflowPermissions, ownerOnly: []Permission{PermissionWorkflowsCreate, PermissionWorkflowsUpdate, PermissionWorkflowsDelete}},
 	{level: LevelProject, permissions: workflowRunPermissions, ownerOnly: []Permission{PermissionWorkflowRunsUpdate}},
 	{level: LevelProject, permissions: dayPermissions},

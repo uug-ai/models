@@ -1,5 +1,7 @@
 package models
 
+import "slices"
+
 // System roles are the platform's designed roles (spec 4.1). Unlike the
 // legacy roles they are not bound by legacy parity: migrated users receive
 // legacy roles, and system roles are what new access is granted with. Each
@@ -65,12 +67,19 @@ var billingAdminPermissions = []Permission{
 	PermissionOrganisationPage, PermissionSubscriptionPage,
 }
 
-// allProjectPermissions returns every project permission of the catalog: Project
-// admin's set, so it never goes stale as the catalog grows.
+// ownerRolePermissions are project permissions no system role holds: only
+// the Owner role, which holds every permission, or a custom role an owner
+// grants them with. Reading other members' private cases is one: Project
+// admin manages a project, not what its members keep to themselves.
+var ownerRolePermissions = []Permission{PermissionCasesOversee}
+
+// allProjectPermissions returns every project permission of the catalog but
+// ownerRolePermissions: Project admin's set, so it never goes stale as the
+// catalog grows.
 func allProjectPermissions() []Permission {
 	var permissions []Permission
 	for _, definition := range permissionDefinitions {
-		if definition.Level == LevelProject {
+		if definition.Level == LevelProject && !slices.Contains(ownerRolePermissions, definition.Permission) {
 			permissions = append(permissions, definition.Permission)
 		}
 	}
