@@ -26,6 +26,7 @@ const (
 	WorkflowRunResults = "results"
 	WorkflowRunDispatchedOperations = "dispatchedoperations"
 	WorkflowRunResolvedOperations = "resolvedoperations"
+	WorkflowRunFailedOperations = "failedoperations"
 )
 
 // WorkflowRunStageExecution property field names (BSON)
@@ -39,4 +40,5 @@ const (
 	WorkflowRunStageExecutionDispatchedAtMs = "dispatchedatms"
 	WorkflowRunStageExecutionResolvedAtMs = "resolvedatms"
 	WorkflowRunStageExecutionLastDispatchErrorCode = "lastdispatcherrorcode"
+	WorkflowRunStageExecutionFailedAtMs = "failedatms"
 )

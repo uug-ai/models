@@ -361,3 +361,42 @@ func TestWorkflowRun_TraceContextIsWireOnly(t *testing.T) {
 		t.Fatalf("traceid = %v, want it persisted", stored["traceid"])
 	}
 }
+
+func TestWorkflowRunFailureIsWireOnlyAndFailedOperationsPersist(t *testing.T) {
+	run := WorkflowRun{
+		Operation:        "forwarder",
+		FailedOperations: []string{"forwarder"},
+		Failure:          &WorkflowStageFailure{Code: WorkflowStageFailureDestinationTLSMismatch},
+	}
+
+	wire, err := json.Marshal(run)
+	if err != nil {
+		t.Fatalf("marshal json: %v", err)
+	}
+	var decoded WorkflowRun
+	if err := json.Unmarshal(wire, &decoded); err != nil {
+		t.Fatalf("unmarshal json: %v", err)
+	}
+	if decoded.Failure == nil || decoded.Failure.Code != WorkflowStageFailureDestinationTLSMismatch {
+		t.Fatalf("failure did not round-trip on the wire: %s", wire)
+	}
+	if !strings.Contains(string(wire), `"failure":{"code":"destinationTlsMismatch"}`) {
+		t.Fatalf("unexpected failure wire shape: %s", wire)
+	}
+
+	raw, err := bson.Marshal(run)
+	if err != nil {
+		t.Fatalf("marshal bson: %v", err)
+	}
+	var doc bson.M
+	if err := bson.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("unmarshal bson: %v", err)
+	}
+	if _, persisted := doc["failure"]; persisted {
+		t.Fatalf("wire-only failure persisted: %#v", doc)
+	}
+	failed, ok := doc["failedoperations"].(bson.A)
+	if !ok || len(failed) != 1 || failed[0] != "forwarder" {
+		t.Fatalf("failedoperations = %#v, want [forwarder]", doc["failedoperations"])
+	}
+}

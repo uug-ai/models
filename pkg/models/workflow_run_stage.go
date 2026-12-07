@@ -33,6 +33,11 @@ type WorkflowRunStageExecutionDetails struct {
 	DispatchedAtMs           int64  `json:"dispatchedAtMs,omitempty" bson:"dispatchedatms,omitempty"`
 	ResolvedAtMs             int64  `json:"resolvedAtMs,omitempty" bson:"resolvedatms,omitempty"`
 	LastDispatchErrorCode    string `json:"lastDispatchErrorCode,omitempty" bson:"lastdispatcherrorcode,omitempty"`
+	// FailedAtMs is when the engine accepted a worker's report that the stage
+	// could not complete (for example, the forwarder could not deliver to its
+	// external destination). LastDispatchErrorCode then holds the reported code.
+	// A failed stage never resolves its operation for downstream needs.
+	FailedAtMs int64 `json:"failedAtMs,omitempty" bson:"failedatms,omitempty"`
 
 	// Decision is the latest captured routing evaluation while waiting, then the
 	// decision associated with dispatch. Nil means no decision was captured.
@@ -155,7 +160,7 @@ func (r WorkflowRun) StageExecutionSummaries() ([]WorkflowRunStageExecution, err
 			DispatchAttempts: details.DispatchAttempts, FirstDispatchAttemptAtMs: details.FirstDispatchAttemptAtMs,
 			LastDispatchAttemptAtMs: details.LastDispatchAttemptAtMs, DispatchedAtMs: details.DispatchedAtMs,
 			ResolvedAtMs: details.ResolvedAtMs, LastDispatchErrorCode: details.LastDispatchErrorCode,
-			State: details.State, DurationMs: details.DurationMs,
+			FailedAtMs: details.FailedAtMs, State: details.State, DurationMs: details.DurationMs,
 		}
 		seen := make(map[string]struct{}, len(stage.Needs))
 		for _, need := range stage.Needs {
@@ -203,7 +208,7 @@ func (e WorkflowRunStageExecution) details() WorkflowRunStageExecutionDetails {
 		DispatchAttempts: e.DispatchAttempts, FirstDispatchAttemptAtMs: e.FirstDispatchAttemptAtMs,
 		LastDispatchAttemptAtMs: e.LastDispatchAttemptAtMs, DispatchedAtMs: e.DispatchedAtMs,
 		ResolvedAtMs: e.ResolvedAtMs, LastDispatchErrorCode: e.LastDispatchErrorCode,
-		State: e.State, DurationMs: e.DurationMs,
+		FailedAtMs: e.FailedAtMs, State: e.State, DurationMs: e.DurationMs,
 	}
 }
 
@@ -211,6 +216,9 @@ func (e *WorkflowRunStageExecutionDetails) populateRuntimeFields(runEnded bool, 
 	e.State = e.lifecycleState(runEnded)
 	e.DurationMs = 0
 	stageEndAtMs := e.ResolvedAtMs
+	if stageEndAtMs == 0 {
+		stageEndAtMs = e.FailedAtMs
+	}
 	if stageEndAtMs == 0 {
 		stageEndAtMs = endAtMs
 	}
@@ -222,6 +230,9 @@ func (e *WorkflowRunStageExecutionDetails) populateRuntimeFields(runEnded bool, 
 func (e WorkflowRunStageExecutionDetails) lifecycleState(runEnded bool) WorkflowRunStageState {
 	if e.ResolvedAtMs > 0 {
 		return WorkflowRunStageStateResolved
+	}
+	if e.FailedAtMs > 0 {
+		return WorkflowRunStageStateDispatchFailed
 	}
 	if e.DispatchedAtMs > 0 {
 		if runEnded {
