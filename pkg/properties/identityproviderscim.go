@@ -23,6 +23,8 @@ const (
 	IdentityProviderScimUserUserName = "userName"
 	IdentityProviderScimUserEmail = "email"
 	IdentityProviderScimUserDisplayName = "displayName"
+	IdentityProviderScimUserGivenName = "givenName"
+	IdentityProviderScimUserFamilyName = "familyName"
 	IdentityProviderScimUserActive = "active"
 	IdentityProviderScimUserUserId = "userId"
 	IdentityProviderScimUserInvitationId = "invitationId"

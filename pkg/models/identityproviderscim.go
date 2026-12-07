@@ -20,7 +20,11 @@ type IdentityProviderScimUser struct {
 	UserName    string `json:"userName" bson:"userName"`
 	Email       string `json:"email,omitempty" bson:"email,omitempty"`
 	DisplayName string `json:"displayName,omitempty" bson:"displayName,omitempty"`
-	Active      bool   `json:"active" bson:"active"`
+	// GivenName and FamilyName are SCIM's name.givenName and
+	// name.familyName. An account Hub creates for the person takes them.
+	GivenName  string `json:"givenName,omitempty" bson:"givenName,omitempty"`
+	FamilyName string `json:"familyName,omitempty" bson:"familyName,omitempty"`
+	Active     bool   `json:"active" bson:"active"`
 	// UserId is the linked account, zero until the person joined.
 	UserId primitive.ObjectID `json:"userId,omitempty" bson:"userId,omitempty"`
 	// InvitationId is the invitation SCIM sent while the person had not
@@ -30,6 +34,12 @@ type IdentityProviderScimUser struct {
 	// reactivating lifts only a suspension SCIM made.
 	SuspendedMembership bool  `json:"suspendedMembership,omitempty" bson:"suspendedMembership,omitempty"`
 	Audit               Audit `json:"audit" bson:"audit"`
+}
+
+// Waiting reports whether the connection's provisioning decides what happens
+// to the person (decision 10): active, with an address, not linked yet.
+func (u IdentityProviderScimUser) Waiting() bool {
+	return u.Active && u.Email != "" && !u.Linked()
 }
 
 // Linked reports whether the person joined: an account is linked.

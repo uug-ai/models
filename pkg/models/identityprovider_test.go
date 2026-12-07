@@ -26,15 +26,16 @@ func TestIdentityProviderConnectionValidate(t *testing.T) {
 		t.Fatalf("valid connection: %v", err)
 	}
 	cases := map[string]func(*IdentityProviderConnection){
-		"no name":           func(c *IdentityProviderConnection) { c.Name = "" },
-		"padded name":       func(c *IdentityProviderConnection) { c.Name = " Entra" },
-		"long name":         func(c *IdentityProviderConnection) { c.Name = strings.Repeat("x", 65) },
-		"saml":              func(c *IdentityProviderConnection) { c.Protocol = "saml" },
-		"http issuer":       func(c *IdentityProviderConnection) { c.Issuer = "http://login.example.com" },
-		"issuer with query": func(c *IdentityProviderConnection) { c.Issuer = "https://login.example.com/?x=1" },
-		"not a url":         func(c *IdentityProviderConnection) { c.Issuer = "login" },
-		"no client id":      func(c *IdentityProviderConnection) { c.ClientId = " " },
-		"claim with space":  func(c *IdentityProviderConnection) { c.Claims.Groups = "my groups" },
+		"no name":              func(c *IdentityProviderConnection) { c.Name = "" },
+		"padded name":          func(c *IdentityProviderConnection) { c.Name = " Entra" },
+		"long name":            func(c *IdentityProviderConnection) { c.Name = strings.Repeat("x", 65) },
+		"saml":                 func(c *IdentityProviderConnection) { c.Protocol = "saml" },
+		"http issuer":          func(c *IdentityProviderConnection) { c.Issuer = "http://login.example.com" },
+		"issuer with query":    func(c *IdentityProviderConnection) { c.Issuer = "https://login.example.com/?x=1" },
+		"not a url":            func(c *IdentityProviderConnection) { c.Issuer = "login" },
+		"no client id":         func(c *IdentityProviderConnection) { c.ClientId = " " },
+		"claim with space":     func(c *IdentityProviderConnection) { c.Claims.Groups = "my groups" },
+		"unknown provisioning": func(c *IdentityProviderConnection) { c.Provisioning = "auto" },
 	}
 	for name, change := range cases {
 		connection := validConnection(t)
@@ -48,6 +49,45 @@ func TestIdentityProviderConnectionValidate(t *testing.T) {
 	local.Issuer = "http://localhost:8080/realms/hub"
 	if err := local.Validate(); err != nil {
 		t.Errorf("loopback http issuer: %v", err)
+	}
+}
+
+func TestProvisioningIsInviteUnlessChosen(t *testing.T) {
+	connection := validConnection(t)
+	if connection.ProvisioningMode() != ProvisioningInvite {
+		t.Fatalf("stored without one: %q, want invite", connection.ProvisioningMode())
+	}
+	for _, mode := range []IdentityProviderProvisioning{ProvisioningInvite, ProvisioningSignIn, ProvisioningAccount} {
+		connection.Provisioning = mode
+		if err := connection.Validate(); err != nil || connection.ProvisioningMode() != mode {
+			t.Errorf("%s: %v, mode %q", mode, err, connection.ProvisioningMode())
+		}
+	}
+	// Connections stored before the field have none; they stay without it.
+	raw, err := bson.Marshal(validConnection(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bson.Raw(raw).LookupErr("provisioning"); err == nil {
+		t.Error("an unset provisioning is stored")
+	}
+}
+
+func TestScimUserWaiting(t *testing.T) {
+	user := IdentityProviderScimUser{Active: true, Email: "ada@example.com"}
+	if !user.Waiting() {
+		t.Error("active, with an address, not linked: waiting")
+	}
+	for name, change := range map[string]func(*IdentityProviderScimUser){
+		"inactive":   func(u *IdentityProviderScimUser) { u.Active = false },
+		"no address": func(u *IdentityProviderScimUser) { u.Email = "" },
+		"linked":     func(u *IdentityProviderScimUser) { u.UserId = primitive.NewObjectID() },
+	} {
+		waiting := user
+		change(&waiting)
+		if waiting.Waiting() {
+			t.Errorf("%s: waiting", name)
+		}
 	}
 }
 
