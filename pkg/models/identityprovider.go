@@ -57,6 +57,36 @@ const (
 	DefaultGroupsClaim  = "groups"
 )
 
+// IdentityProviderProvisioning is how a connection's SCIM brings in people
+// who have not joined (RBAC spec 4.16, decision 10). Everything SCIM does to
+// linked people is the same in every mode, and an active person SCIM lists
+// counts as invited at their first sign-in in every mode.
+type IdentityProviderProvisioning string
+
+const (
+	// ProvisioningInvite (the default) emails an invitation from the
+	// connection; it leads through the provider.
+	ProvisioningInvite IdentityProviderProvisioning = "invite"
+	// ProvisioningSignIn sends nothing: the record waits for the person's
+	// first sign-in through the connection, which creates or links the
+	// account.
+	ProvisioningSignIn IdentityProviderProvisioning = "signIn"
+	// ProvisioningAccount creates the account, its link, the membership and
+	// the synced teams at once, for an address on a verified domain
+	// (decision 11); anyone else is invited.
+	ProvisioningAccount IdentityProviderProvisioning = "account"
+)
+
+// Valid reports whether the mode is one of the three. Empty is not: a stored
+// connection without one reads as invite (Mode).
+func (p IdentityProviderProvisioning) Valid() bool {
+	switch p {
+	case ProvisioningInvite, ProvisioningSignIn, ProvisioningAccount:
+		return true
+	}
+	return false
+}
+
 // IdentityProviderClaims names the claims Hub reads from the provider's
 // token. An empty name means the default.
 type IdentityProviderClaims struct {
@@ -113,7 +143,11 @@ type IdentityProviderConnection struct {
 	// membership. Off (the default), sign-in links existing accounts and
 	// adds memberships only; new people need an invitation.
 	JoinOnSignIn bool `json:"joinOnSignIn" bson:"joinOnSignIn"`
-	Enabled      bool `json:"enabled" bson:"enabled"`
+	// Provisioning is how SCIM brings in people who have not joined
+	// (decision 10). Absent on connections stored before it: invite
+	// (ProvisioningMode).
+	Provisioning IdentityProviderProvisioning `json:"provisioning,omitempty" bson:"provisioning,omitempty"`
+	Enabled      bool                         `json:"enabled" bson:"enabled"`
 	// Scim is the connection's SCIM provisioning, nil while it has none.
 	Scim  *IdentityProviderScim `json:"scim,omitempty" bson:"scim,omitempty"`
 	Audit Audit                 `json:"audit" bson:"audit"`
@@ -128,9 +162,18 @@ type IdentityProviderScim struct {
 	CreatedBy string    `json:"createdBy,omitempty" bson:"createdBy,omitempty"`
 }
 
+// ProvisioningMode is the connection's provisioning: invite when none is
+// stored.
+func (c IdentityProviderConnection) ProvisioningMode() IdentityProviderProvisioning {
+	if c.Provisioning == "" {
+		return ProvisioningInvite
+	}
+	return c.Provisioning
+}
+
 // Validate checks the connection's own fields: a name, OpenID Connect with
-// an https issuer (http only on a loopback host) and a client id, and valid
-// claim names.
+// an https issuer (http only on a loopback host) and a client id, valid
+// claim names, and a known provisioning mode (or none).
 func (c IdentityProviderConnection) Validate() error {
 	name := strings.TrimSpace(c.Name)
 	if name == "" || len(name) > 64 || name != c.Name {
@@ -149,6 +192,9 @@ func (c IdentityProviderConnection) Validate() error {
 		if claim != strings.TrimSpace(claim) || strings.ContainsAny(claim, " \t\n") {
 			return fmt.Errorf("%w: claim name %q", ErrIdentityProviderInvalid, claim)
 		}
+	}
+	if c.Provisioning != "" && !c.Provisioning.Valid() {
+		return fmt.Errorf("%w: provisioning %q (invite, signIn or account)", ErrIdentityProviderInvalid, c.Provisioning)
 	}
 	return nil
 }

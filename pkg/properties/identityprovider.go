@@ -34,6 +34,7 @@ const (
 	IdentityProviderConnectionScopes = "scopes"
 	IdentityProviderConnectionClaims = "claims"
 	IdentityProviderConnectionJoinOnSignIn = "joinOnSignIn"
+	IdentityProviderConnectionProvisioning = "provisioning"
 	IdentityProviderConnectionEnabled = "enabled"
 	IdentityProviderConnectionScim = "scim"
 	IdentityProviderConnectionAudit = "audit"

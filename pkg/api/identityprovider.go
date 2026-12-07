@@ -104,6 +104,10 @@ type IdentityProviderConnectionDetails struct {
 	RedirectUri     string                            `json:"redirectUri,omitempty"`
 	// ScimBaseUri is the SCIM endpoint to give the provider.
 	ScimBaseUri string `json:"scimBaseUri,omitempty"`
+	// ScimWaiting counts the people SCIM recorded who have not joined
+	// (active, with an address, not linked): those a provisioning change
+	// reaches.
+	ScimWaiting int `json:"scimWaiting"`
 }
 
 // CreateIdentityProviderScimToken generates the connection's SCIM token,
@@ -174,7 +178,9 @@ type CreateIdentityProviderConnectionRequest struct {
 	Scopes       []string                      `json:"scopes,omitempty"`
 	Claims       models.IdentityProviderClaims `json:"claims,omitempty"`
 	JoinOnSignIn bool                          `json:"joinOnSignIn"`
-	Enabled      bool                          `json:"enabled"`
+	// Provisioning is invite when left out.
+	Provisioning models.IdentityProviderProvisioning `json:"provisioning,omitempty"`
+	Enabled      bool                                `json:"enabled"`
 }
 type CreateIdentityProviderConnectionResponse struct {
 	Connection IdentityProviderConnectionDetails `json:"connection"`
@@ -197,13 +203,16 @@ type IdentityProviderConnectionPatch struct {
 	Scopes       *[]string                      `json:"scopes,omitempty"`
 	Claims       *models.IdentityProviderClaims `json:"claims,omitempty"`
 	JoinOnSignIn *bool                          `json:"joinOnSignIn,omitempty"`
-	Enabled      *bool                          `json:"enabled,omitempty"`
+	// Provisioning changes how SCIM brings people in; the connection's
+	// waiting people follow, in the background (ScimWaiting says how many).
+	Provisioning *models.IdentityProviderProvisioning `json:"provisioning,omitempty"`
+	Enabled      *bool                                `json:"enabled,omitempty"`
 }
 
 // IsEmpty reports whether the patch changes nothing.
 func (p IdentityProviderConnectionPatch) IsEmpty() bool {
 	return p.Issuer == nil && p.ClientId == nil && p.ClientSecret == nil && p.Scopes == nil &&
-		p.Claims == nil && p.JoinOnSignIn == nil && p.Enabled == nil
+		p.Claims == nil && p.JoinOnSignIn == nil && p.Provisioning == nil && p.Enabled == nil
 }
 
 // UpdateIdentityProviderConnection changes a connection.
