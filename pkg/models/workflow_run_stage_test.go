@@ -751,6 +751,9 @@ func TestWorkflowRunNestedStageRuntimeFields(t *testing.T) {
 		{name: "timed out legacy seconds", end: 3, nowMs: 4_000, facts: WorkflowRunStageExecutionDetails{DispatchedAtMs: 1_300}, state: WorkflowRunStageStateTimedOut, duration: 1_700},
 		{name: "timed out milliseconds", end: 100_000_000_200, nowMs: 100_000_000_300, facts: WorkflowRunStageExecutionDetails{DispatchedAtMs: 100_000_000_100}, state: WorkflowRunStageStateTimedOut, duration: 100},
 		{name: "dispatch failed", end: 3, nowMs: 4_000, facts: WorkflowRunStageExecutionDetails{DispatchAttempts: 2, LastDispatchErrorCode: "queue_unavailable"}, state: WorkflowRunStageStateDispatchFailed},
+		{name: "reported failure while run open", nowMs: 4_000, facts: WorkflowRunStageExecutionDetails{DispatchAttempts: 1, DispatchedAtMs: 1_300, FailedAtMs: 1_800, LastDispatchErrorCode: WorkflowStageFailureDestinationTLSMismatch}, state: WorkflowRunStageStateDispatchFailed, duration: 500},
+		{name: "reported failure after end", end: 3, nowMs: 4_000, facts: WorkflowRunStageExecutionDetails{DispatchAttempts: 1, DispatchedAtMs: 1_300, FailedAtMs: 1_800, LastDispatchErrorCode: WorkflowStageFailureDestinationUnreachable}, state: WorkflowRunStageStateDispatchFailed, duration: 500},
+		{name: "accepted result outranks reported failure", nowMs: 4_000, facts: WorkflowRunStageExecutionDetails{DispatchedAtMs: 1_300, FailedAtMs: 1_800, ResolvedAtMs: 1_900}, state: WorkflowRunStageStateResolved, duration: 600},
 		{name: "skipped", end: 3, nowMs: 4_000, state: WorkflowRunStageStateSkipped},
 		{name: "resolved without dispatch timestamp", nowMs: 4_000, facts: WorkflowRunStageExecutionDetails{ResolvedAtMs: 1_900}, state: WorkflowRunStageStateResolved},
 		{name: "future dispatch does not go negative", nowMs: 4_000, facts: WorkflowRunStageExecutionDetails{DispatchedAtMs: 5_000}, state: WorkflowRunStageStateDispatched},
@@ -768,7 +771,7 @@ func TestWorkflowRunNestedStageRuntimeFields(t *testing.T) {
 				StageExecutions: []WorkflowRunStageExecution{{
 					Operation:        "legacy-only",
 					DispatchAttempts: tc.facts.DispatchAttempts, DispatchedAtMs: tc.facts.DispatchedAtMs,
-					ResolvedAtMs: tc.facts.ResolvedAtMs,
+					ResolvedAtMs: tc.facts.ResolvedAtMs, FailedAtMs: tc.facts.FailedAtMs,
 				}},
 			}
 			var now time.Time

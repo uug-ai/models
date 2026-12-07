@@ -128,6 +128,7 @@ type WorkflowRunStageExecution struct {
 	DispatchedAtMs           int64  `json:"dispatchedAtMs,omitempty" bson:"dispatchedatms,omitempty"`
 	ResolvedAtMs             int64  `json:"resolvedAtMs,omitempty" bson:"resolvedatms,omitempty"`
 	LastDispatchErrorCode    string `json:"lastDispatchErrorCode,omitempty" bson:"lastdispatcherrorcode,omitempty"`
+	FailedAtMs               int64  `json:"failedAtMs,omitempty" bson:"failedatms,omitempty"`
 
 	State      WorkflowRunStageState `json:"state,omitempty" bson:"-"`
 	DurationMs int64                 `json:"durationMs,omitempty" bson:"-"`
@@ -430,7 +431,55 @@ type WorkflowRun struct {
 	// Results, which also include the trigger analysis hands off (e.g. "classify")
 	// that seeds Inputs but never resolves as a stage and so never appears here.
 	ResolvedOperations []string `json:"resolvedOperations,omitempty" bson:"resolvedoperations,omitempty"`
+
+	// FailedOperations are the dispatched operation ids a worker reported as
+	// failed (see Failure). A failed operation settles for finalization — the run
+	// no longer waits for it — but is never resolved: it contributes no Results
+	// and satisfies no downstream need. Written idempotently via $addToSet.
+	FailedOperations []string `json:"failedOperations,omitempty" bson:"failedoperations,omitempty"`
+
+	// Failure is set, instead of Results or Payload, on a worker→engine envelope
+	// that reports the dispatched operation could not complete. It carries only a
+	// stable code, never an error message: errors can embed destination details
+	// or credentials. Wire-only; the engine persists the code on the stage.
+	Failure *WorkflowStageFailure `json:"failure,omitempty" bson:"-"`
 }
+
+// WorkflowStageFailure is a worker's terminal failure report for one dispatched
+// operation. Code is one of the WorkflowStageFailure* constants or another
+// stable, secret-free identifier.
+type WorkflowStageFailure struct {
+	Code string `json:"code"`
+}
+
+// Stable failure codes a forwarder reports when it cannot deliver a stage to
+// its external destination. They are shown to the workflow owner, so each one
+// names a cause the owner can act on in the destination settings.
+const (
+	// WorkflowStageFailureDestinationInvalid: the destination settings are
+	// incomplete or invalid.
+	WorkflowStageFailureDestinationInvalid = "destinationInvalid"
+	// WorkflowStageFailureDestinationTLSMismatch: TLS is enabled but the
+	// destination port does not speak TLS (or the reverse).
+	WorkflowStageFailureDestinationTLSMismatch = "destinationTlsMismatch"
+	// WorkflowStageFailureDestinationCertificate: the destination's TLS
+	// certificate could not be verified.
+	WorkflowStageFailureDestinationCertificate = "destinationCertificate"
+	// WorkflowStageFailureDestinationAuthentication: the destination rejected
+	// the username or password.
+	WorkflowStageFailureDestinationAuthentication = "destinationAuthentication"
+	// WorkflowStageFailureDestinationAccessRefused: the credentials were accepted
+	// but lack permission for the virtual host, queue declaration or publish.
+	WorkflowStageFailureDestinationAccessRefused = "destinationAccessRefused"
+	// WorkflowStageFailureDestinationQueueNotFound: a destination queue does not
+	// exist and the forwarder is not allowed to declare it.
+	WorkflowStageFailureDestinationQueueNotFound = "destinationQueueNotFound"
+	// WorkflowStageFailureDestinationUnreachable: the destination host could not
+	// be resolved or connected to.
+	WorkflowStageFailureDestinationUnreachable = "destinationUnreachable"
+	// WorkflowStageFailureDeliveryFailed: delivery failed for another reason.
+	WorkflowStageFailureDeliveryFailed = "deliveryFailed"
+)
 
 // MarshalJSON is the single place the persisted identity (Id) is projected onto
 // the wire identity (RunId), so the two representations can never drift. A value

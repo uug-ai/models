@@ -22,5 +22,6 @@ const (
 	WorkflowRunStageExecutionDetailsDispatchedAtMs = "dispatchedatms"
 	WorkflowRunStageExecutionDetailsResolvedAtMs = "resolvedatms"
 	WorkflowRunStageExecutionDetailsLastDispatchErrorCode = "lastdispatcherrorcode"
+	WorkflowRunStageExecutionDetailsFailedAtMs = "failedatms"
 	WorkflowRunStageExecutionDetailsDecision = "decision"
 )
