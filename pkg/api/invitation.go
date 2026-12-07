@@ -252,6 +252,11 @@ type GetInvitationByTokenResponse struct {
 	Email            string                  `json:"email"`
 	Status           models.InvitationStatus `json:"status"`
 	ExpiresAt        time.Time               `json:"expiresAt"`
+	// Connection is set when an identity provider connection's SCIM sent the
+	// invitation (RBAC 4.16, decision 10): the person accepts it by signing
+	// in through the connection (its start, with ?invitation=<token>), not
+	// with a password.
+	Connection *OrganisationSignInConnection `json:"connection,omitempty"`
 }
 type GetInvitationByTokenSuccessResponse struct {
 	SuccessResponse
