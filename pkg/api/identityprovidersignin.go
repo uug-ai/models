@@ -90,10 +90,14 @@ func (s IdentityProviderSignInStatus) Translate(lang string) string {
 // this way stays in the connection's organisation (SessionSignInRequired).
 
 // OrganisationSignInConnection is an enabled connection people may sign in
-// through.
+// through, with what starting that sign-in takes:
+// GET /sso/organisations/{organisationSlug}/{id}. Wherever Hub sends someone
+// to sign in through a connection (the organisation's sign-in page, an
+// invitation the connection's SCIM sent) it gives this.
 type OrganisationSignInConnection struct {
-	Id   string `json:"id"`
-	Name string `json:"name"`
+	Id               string `json:"id"`
+	Name             string `json:"name"`
+	OrganisationSlug string `json:"organisationSlug"`
 }
 
 // GetOrganisationSignIn returns how people sign in to the organisation with
