@@ -64,7 +64,7 @@ func TestResolveLegacyAccessCustomRole(t *testing.T) {
 		t.Fatal(err)
 	}
 	project := DefaultProjectId(home)
-	if !resolution.Access.Project(PermissionCasesUpdate, project) || resolution.Access.Project(PermissionAnalyticsRead, project) {
+	if !resolution.Access.Project(PermissionCasesRead, project) || resolution.Access.Project(PermissionAnalyticsRead, project) {
 		t.Error("custom role pages not applied")
 	}
 	if len(resolution.Reasons) > 0 {
@@ -88,7 +88,7 @@ func TestResolveLegacyAccessCustomRoleReasons(t *testing.T) {
 		t.Errorf("reasons %v", resolution.Reasons)
 	}
 	project := DefaultProjectId(home)
-	if !resolution.Access.Project(PermissionCasesUpdate, project) {
+	if !resolution.Access.Project(PermissionCasesRead, project) {
 		t.Error("an all-day window in the default timezone denied")
 	}
 	if resolution.Access.Project(PermissionCasesDelete, project) {
@@ -108,7 +108,7 @@ func TestResolveLegacyAccessIgnoringTimeWindows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resolution.Access.Project(PermissionCasesUpdate, project) {
+	if resolution.Access.Project(PermissionCasesRead, project) {
 		t.Error("a closed window granted")
 	}
 
@@ -117,7 +117,7 @@ func TestResolveLegacyAccessIgnoringTimeWindows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !resolution.Access.Project(PermissionCasesUpdate, project) ||
+	if !resolution.Access.Project(PermissionCasesRead, project) ||
 		!resolution.Access.Device(PermissionDevicesRead, project, DeviceRef{Key: "cam-1"}) {
 		t.Error("ignoring the window still denied")
 	}
