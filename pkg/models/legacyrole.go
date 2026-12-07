@@ -147,10 +147,7 @@ var legacyTierPageGrants = map[BaseRole][]legacyPageGrant{
 	// (D4); alerts and channels (D5); reading roles (D7); billing and storage
 	// (D8); deleting recordings, creating IO, detections and moderating
 	// comments, which have no screen (D13). Videowalls and private cases are
-	// visible through their assigned-user and participant rules only, and so
-	// are other cases: guests and editors hold no cases.read, so they see the
-	// cases they created or are assigned to (case-visibility spec C1, as for
-	// Viewer and Editor); admins keep it. The
+	// visible through their assigned-user and participant rules only. The
 	// member list (members.read) stays with admins and owners: guests and
 	// editors pick people from the member directory, which cases and
 	// videowalls grant.
@@ -166,7 +163,7 @@ var legacyTierPageGrants = map[BaseRole][]legacyPageGrant{
 		{[]string{legacyPageWatchlist}, []Permission{PermissionNotificationsRead, PermissionNotificationsUpdate}},
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist, legacyPageTasks}), []Permission{PermissionCasesCreate}},
 		{[]string{legacyPageTasks}, []Permission{
-			PermissionCasesUpdate, PermissionCasesShare, PermissionCasesExport, PermissionCasesRunWorkflow,
+			PermissionCasesRead, PermissionCasesUpdate, PermissionCasesShare, PermissionCasesExport, PermissionCasesRunWorkflow,
 			PermissionMediaRedact, PermissionWorkflowsRead, PermissionWorkflowRunsCreate, PermissionWorkflowRunsRead, PermissionLabelsRead,
 		}},
 		{[]string{legacyPageAudit}, []Permission{PermissionAuditRead}},
@@ -187,7 +184,7 @@ var legacyTierPageGrants = map[BaseRole][]legacyPageGrant{
 		{[]string{legacyPageWatchlist}, []Permission{PermissionNotificationsRead, PermissionNotificationsUpdate}},
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist, legacyPageTasks}), []Permission{PermissionCasesCreate}},
 		{[]string{legacyPageTasks}, []Permission{
-			PermissionCasesUpdate, PermissionCasesShare, PermissionCasesExport, PermissionCasesRunWorkflow,
+			PermissionCasesRead, PermissionCasesUpdate, PermissionCasesShare, PermissionCasesExport, PermissionCasesRunWorkflow,
 			PermissionMediaRedact, PermissionWorkflowsRead, PermissionWorkflowRunsCreate, PermissionWorkflowRunsRead, PermissionLabelsRead,
 		}},
 		{[]string{legacyPageAudit}, []Permission{PermissionAuditRead}},
