@@ -204,3 +204,21 @@ func TestValidateIdentityProviderIssuer(t *testing.T) {
 		}
 	}
 }
+
+func TestIdentityLinkAccountCreatedIsStoredOnlyWhenSet(t *testing.T) {
+	link := IdentityLink{UserId: primitive.NewObjectID(), OrganisationId: primitive.NewObjectID(), ConnectionId: primitive.NewObjectID(), Subject: "abc"}
+	raw, err := bson.Marshal(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bson.Raw(raw).LookupErr("accountCreated"); err == nil {
+		t.Error("a link to an account that existed stores accountCreated")
+	}
+	link.AccountCreated = true
+	if raw, err = bson.Marshal(link); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := bson.Raw(raw).LookupErr("accountCreated"); err != nil || !v.Boolean() {
+		t.Errorf("accountCreated not stored: %v", err)
+	}
+}

@@ -20,6 +20,9 @@ const (
 	OrganisationDeleteSuccess  OrganisationStatus = "organisation_delete_success"
 	OrganisationDeleteFailed   OrganisationStatus = "organisation_delete_failed"
 	OrganisationValidationFail OrganisationStatus = "organisation_validation_failed"
+	// OrganisationCreateDisabled: only the deployment creates organisations
+	// (ORGANISATION_CREATE=deployment, RBAC 4.16 decision 11).
+	OrganisationCreateDisabled OrganisationStatus = "organisation_create_disabled"
 )
 
 // String returns the string representation of the organisation status.
@@ -46,6 +49,7 @@ func (s OrganisationStatus) Translate(lang string) string {
 			OrganisationDeleteSuccess:  "Organisation deleted successfully",
 			OrganisationDeleteFailed:   "Failed to delete organisation",
 			OrganisationValidationFail: "Organisation validation failed",
+			OrganisationCreateDisabled: "Organisations are created by the deployment; ask for an invitation",
 		},
 	}
 

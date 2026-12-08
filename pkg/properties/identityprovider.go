@@ -12,6 +12,7 @@ const (
 	IdentityLinkSubject = "subject"
 	IdentityLinkEmail = "email"
 	IdentityLinkLinkedAt = "linkedAt"
+	IdentityLinkAccountCreated = "accountCreated"
 	IdentityLinkAudit = "audit"
 )
 
