@@ -46,4 +46,5 @@ const (
 	IdentityProviderScimTokenHash = "tokenHash"
 	IdentityProviderScimCreatedAt = "createdAt"
 	IdentityProviderScimCreatedBy = "createdBy"
+	IdentityProviderScimLastUsedAt = "lastUsedAt"
 )

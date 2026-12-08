@@ -160,6 +160,11 @@ type IdentityProviderScim struct {
 	TokenHash string    `json:"-" bson:"tokenHash"`
 	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
 	CreatedBy string    `json:"createdBy,omitempty" bson:"createdBy,omitempty"`
+	// LastUsedAt is when the provider last made an authenticated request
+	// with the token, recorded at most about once a minute. It is null until
+	// the first request: the json has no omitempty, so clients tell "never
+	// used" (null) from an API that does not record it (absent).
+	LastUsedAt *time.Time `json:"lastUsedAt" bson:"lastUsedAt,omitempty"`
 }
 
 // ProvisioningMode is the connection's provisioning: invite when none is
