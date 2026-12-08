@@ -18,3 +18,30 @@ type GetDeploymentSettingsSuccessResponse struct {
 type GetDeploymentSettingsErrorResponse struct {
 	ErrorResponse
 }
+
+// DeploymentStatus is the status of reading the deployment's settings.
+type DeploymentStatus string
+
+const (
+	DeploymentSettingsFound DeploymentStatus = "deployment_settings_found"
+)
+
+func (s DeploymentStatus) String() string {
+	return string(s)
+}
+
+// Translate returns the status in the language, English when it has none.
+func (s DeploymentStatus) Translate(lang string) string {
+	translations := map[string]map[DeploymentStatus]string{
+		"en": {
+			DeploymentSettingsFound: "Deployment settings found",
+		},
+	}
+	if t, ok := translations[lang][s]; ok {
+		return t
+	}
+	if t, ok := translations["en"][s]; ok {
+		return t
+	}
+	return s.String()
+}
