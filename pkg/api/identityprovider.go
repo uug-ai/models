@@ -144,6 +144,10 @@ type DeleteIdentityProviderScimTokenErrorResponse struct {
 type GetIdentityProviderConnectionsRequest struct{}
 type GetIdentityProviderConnectionsResponse struct {
 	Connections []IdentityProviderConnectionDetails `json:"connections"`
+	// VerifiedDomains are the email domains the deployment verifies for its
+	// connections (decision 11). provisioning account is offered only while
+	// there is one.
+	VerifiedDomains []models.VerifiedDomain `json:"verifiedDomains"`
 }
 type GetIdentityProviderConnectionsSuccessResponse struct {
 	SuccessResponse

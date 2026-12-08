@@ -234,7 +234,11 @@ type IdentityLink struct {
 	// the person proved before the link was made.
 	Email    string    `json:"email" bson:"email"`
 	LinkedAt time.Time `json:"linkedAt" bson:"linkedAt"`
-	Audit    Audit     `json:"audit" bson:"audit"`
+	// AccountCreated: the connection created the account (SCIM, or a first
+	// sign-in), so its names follow what SCIM sends. An account that
+	// existed before keeps its own.
+	AccountCreated bool  `json:"accountCreated,omitempty" bson:"accountCreated,omitempty"`
+	Audit          Audit `json:"audit" bson:"audit"`
 }
 
 // Validate checks that the link names an account, a connection of an
