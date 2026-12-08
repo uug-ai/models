@@ -1,6 +1,10 @@
 package api
 
-import "github.com/uug-ai/models/pkg/models"
+import (
+	"time"
+
+	"github.com/uug-ai/models/pkg/models"
+)
 
 // IdentityProviderStatus represents specific status codes for identity
 // provider connection operations (RBAC spec 4.16).
@@ -38,6 +42,15 @@ const (
 	IdentityProviderCheckSuccess IdentityProviderStatus = "identity_provider_check_success"
 	// IdentityProviderCheckFailed: the check could not run.
 	IdentityProviderCheckFailed IdentityProviderStatus = "identity_provider_check_failed"
+	// IdentityProviderScimUsersFound: the people the connection's SCIM
+	// provisioned were listed.
+	IdentityProviderScimUsersFound IdentityProviderStatus = "identity_provider_scim_users_found"
+	// IdentityProviderScimGroupsFound: the groups the connection's SCIM
+	// provisioned were listed.
+	IdentityProviderScimGroupsFound IdentityProviderStatus = "identity_provider_scim_groups_found"
+	// IdentityProviderScimListFailed: what SCIM provisioned could not be
+	// listed.
+	IdentityProviderScimListFailed IdentityProviderStatus = "identity_provider_scim_list_failed"
 )
 
 // String returns the string representation of the identity provider status.
@@ -70,6 +83,9 @@ func (s IdentityProviderStatus) Translate(lang string) string {
 			IdentityProviderScimTokenDeleted: "SCIM token removed",
 			IdentityProviderCheckSuccess:     "Identity provider checked",
 			IdentityProviderCheckFailed:      "Failed to check the identity provider",
+			IdentityProviderScimUsersFound:   "Provisioned people retrieved successfully",
+			IdentityProviderScimGroupsFound:  "Provisioned groups retrieved successfully",
+			IdentityProviderScimListFailed:   "Failed to retrieve what SCIM provisioned",
 		},
 	}
 
@@ -306,5 +322,135 @@ type CheckIdentityProviderIssuerSuccessResponse struct {
 	Data CheckIdentityProviderIssuerResponse `json:"data"`
 }
 type CheckIdentityProviderIssuerErrorResponse struct {
+	ErrorResponse
+}
+
+// ---------- Request / Response DTOs (what a connection's SCIM provisioned) ----------
+//
+// Read-only views for the connection's owner (decision 8): the people and
+// groups the provider sent and what became of each in Hub. Same rule as the
+// other identity provider routes.
+
+// IdentityProviderScimUserState says what became of a person the provider
+// sent, worked out from their SCIM record, their membership and their
+// invitation.
+type IdentityProviderScimUserState string
+
+const (
+	// ScimUserJoined: linked, with an active membership.
+	ScimUserJoined IdentityProviderScimUserState = "joined"
+	// ScimUserInvited: not linked, active, with an open invitation.
+	ScimUserInvited IdentityProviderScimUserState = "invited"
+	// ScimUserAwaitingSignIn: not linked, active, and the connection's
+	// provisioning is signIn: they join by signing in.
+	ScimUserAwaitingSignIn IdentityProviderScimUserState = "awaitingSignIn"
+	// ScimUserInvitationExpired: not linked, active, with an address, but
+	// no open invitation (it lapsed, was revoked or was never sent).
+	ScimUserInvitationExpired IdentityProviderScimUserState = "invitationExpired"
+	// ScimUserNoEmail: not linked, active, without an address to invite.
+	ScimUserNoEmail IdentityProviderScimUserState = "noEmail"
+	// ScimUserMemberLimit: linked, active, without a membership: the
+	// organisation's member limit was reached.
+	ScimUserMemberLimit IdentityProviderScimUserState = "memberLimit"
+	// ScimUserDeactivated: linked, inactive, membership suspended.
+	ScimUserDeactivated IdentityProviderScimUserState = "deactivated"
+	// ScimUserSuspendedInHub: linked, active, but a person in Hub
+	// suspended the membership.
+	ScimUserSuspendedInHub IdentityProviderScimUserState = "suspendedInHub"
+	// ScimUserRemovedInHub: linked, active, but a person in Hub removed the
+	// membership.
+	ScimUserRemovedInHub IdentityProviderScimUserState = "removedInHub"
+	// ScimUserInactive: not linked and inactive.
+	ScimUserInactive IdentityProviderScimUserState = "inactive"
+)
+
+// IdentityProviderScimUserStates lists every state, in the order clients
+// show them.
+var IdentityProviderScimUserStates = []IdentityProviderScimUserState{
+	ScimUserJoined, ScimUserInvited, ScimUserAwaitingSignIn, ScimUserInvitationExpired, ScimUserNoEmail,
+	ScimUserMemberLimit, ScimUserDeactivated, ScimUserSuspendedInHub, ScimUserRemovedInHub, ScimUserInactive,
+}
+
+// IdentityProviderScimUserView is a person the provider sent, with what
+// became of them.
+type IdentityProviderScimUserView struct {
+	Id          string                        `json:"id"`
+	UserName    string                        `json:"userName"`
+	Email       string                        `json:"email,omitempty"`
+	DisplayName string                        `json:"displayName,omitempty"`
+	ExternalId  string                        `json:"externalId,omitempty"`
+	Active      bool                          `json:"active"`
+	State       IdentityProviderScimUserState `json:"state"`
+	// InvitationExpiresAt is the end of the person's invitation, open or
+	// lapsed, when it is known.
+	InvitationExpiresAt *time.Time `json:"invitationExpiresAt,omitempty"`
+	UpdatedAt           *time.Time `json:"updatedAt,omitempty"`
+}
+
+// ListIdentityProviderScimUsers lists the people the connection's SCIM
+// provisioned. Query: state (comma-separated states, empty for all), search
+// (part of the user name, address or display name, ignoring case), limit
+// and cursor.
+// @Router /identity-providers/{id}/scim/users [get]
+type ListIdentityProviderScimUsersRequest struct {
+	State  string `json:"state,omitempty" form:"state"`
+	Search string `json:"search,omitempty" form:"search"`
+	Limit  int64  `json:"limit,omitempty" form:"limit"`
+	Cursor string `json:"cursor,omitempty" form:"cursor"`
+}
+type ListIdentityProviderScimUsersResponse struct {
+	Users []IdentityProviderScimUserView `json:"users"`
+	// Counts holds how many of the connection's people are in each state,
+	// whatever the state and search asked; states nobody is in are left
+	// out.
+	Counts     map[IdentityProviderScimUserState]int `json:"counts"`
+	Pagination CursorPagination                      `json:"pagination"`
+}
+type ListIdentityProviderScimUsersSuccessResponse struct {
+	SuccessResponse
+	Data ListIdentityProviderScimUsersResponse `json:"data"`
+}
+type ListIdentityProviderScimUsersErrorResponse struct {
+	ErrorResponse
+}
+
+// IdentityProviderScimGroupTeam is the synced team that follows a group.
+type IdentityProviderScimGroupTeam struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// IdentityProviderScimGroupView is a group the provider sent.
+type IdentityProviderScimGroupView struct {
+	Id          string `json:"id"`
+	ExternalId  string `json:"externalId,omitempty"`
+	DisplayName string `json:"displayName"`
+	Members     int    `json:"members"`
+	// JoinedMembers counts the members whose SCIM record is linked to an
+	// account.
+	JoinedMembers int `json:"joinedMembers"`
+	// Team is the synced team naming the connection whose externalGroupId
+	// is the group's key (models.IdentityProviderScimGroup.GroupKey).
+	Team *IdentityProviderScimGroupTeam `json:"team,omitempty"`
+}
+
+// ListIdentityProviderScimGroups lists the groups the connection's SCIM
+// provisioned. Query: search (part of the display name, ignoring case),
+// limit and cursor.
+// @Router /identity-providers/{id}/scim/groups [get]
+type ListIdentityProviderScimGroupsRequest struct {
+	Search string `json:"search,omitempty" form:"search"`
+	Limit  int64  `json:"limit,omitempty" form:"limit"`
+	Cursor string `json:"cursor,omitempty" form:"cursor"`
+}
+type ListIdentityProviderScimGroupsResponse struct {
+	Groups     []IdentityProviderScimGroupView `json:"groups"`
+	Pagination CursorPagination                `json:"pagination"`
+}
+type ListIdentityProviderScimGroupsSuccessResponse struct {
+	SuccessResponse
+	Data ListIdentityProviderScimGroupsResponse `json:"data"`
+}
+type ListIdentityProviderScimGroupsErrorResponse struct {
 	ErrorResponse
 }
