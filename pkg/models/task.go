@@ -331,20 +331,21 @@ type ExportErrorCode string
 // Export failure codes, one per "failed (…)" status hub-pipeline-export
 // writes. The comment gives today's ExportStatus text.
 const (
-	ExportErrorDirectoryCreation   ExportErrorCode = "directory_creation"    // failed (directory creation)
-	ExportErrorLoadMedia           ExportErrorCode = "load_media"            // failed (load media)
-	ExportErrorNothingToExport     ExportErrorCode = "nothing_to_export"     // failed (nothing to export)
-	ExportErrorVaultSignError      ExportErrorCode = "vault_sign_error"      // failed (vault error)
-	ExportErrorVaultNoUrls         ExportErrorCode = "vault_no_urls"         // failed (no media urls)
-	ExportErrorDownloadsTimedOut   ExportErrorCode = "downloads_timed_out"   // failed (downloads timed out)
-	ExportErrorDownloadsFailed     ExportErrorCode = "downloads_failed"      // failed (all downloads failed)
-	ExportErrorAttachmentsTimedOut ExportErrorCode = "attachments_timed_out" // failed (attachments timed out)
-	ExportErrorAttachmentsFailed   ExportErrorCode = "attachments_failed"    // failed (all attachments failed)
-	ExportErrorEmptyBundle         ExportErrorCode = "empty_bundle"          // failed (empty bundle)
-	ExportErrorCompressing         ExportErrorCode = "compressing"           // failed (compressing)
-	ExportErrorZipUploadTimedOut   ExportErrorCode = "zip_upload_timed_out"  // failed (upload timed out)
-	ExportErrorZipUploadFailed     ExportErrorCode = "zip_upload_failed"     // failed (zip upload)
-	ExportErrorPanic               ExportErrorCode = "panic"                 // failed (panic)
+	ExportErrorDirectoryCreation       ExportErrorCode = "directory_creation"         // failed (directory creation)
+	ExportErrorLoadMedia               ExportErrorCode = "load_media"                 // failed (load media)
+	ExportErrorNothingToExport         ExportErrorCode = "nothing_to_export"          // failed (nothing to export)
+	ExportErrorVaultSignError          ExportErrorCode = "vault_sign_error"           // failed (vault error)
+	ExportErrorVaultNoUrls             ExportErrorCode = "vault_no_urls"              // failed (no media urls)
+	ExportErrorDownloadsTimedOut       ExportErrorCode = "downloads_timed_out"        // failed (downloads timed out)
+	ExportErrorDownloadsFailed         ExportErrorCode = "downloads_failed"           // failed (all downloads failed)
+	ExportErrorAttachmentsTimedOut     ExportErrorCode = "attachments_timed_out"      // failed (attachments timed out)
+	ExportErrorAttachmentsFailed       ExportErrorCode = "attachments_failed"         // failed (all attachments failed)
+	ExportErrorEmptyBundle             ExportErrorCode = "empty_bundle"               // failed (empty bundle)
+	ExportErrorCompressing             ExportErrorCode = "compressing"                // failed (compressing)
+	ExportErrorZipUploadTimedOut       ExportErrorCode = "zip_upload_timed_out"       // failed (upload timed out)
+	ExportErrorZipUploadFailed         ExportErrorCode = "zip_upload_failed"          // failed (zip upload), failed (storage rejected upload)
+	ExportErrorZipUploadConnectionLost ExportErrorCode = "zip_upload_connection_lost" // failed (storage connection lost)
+	ExportErrorPanic                   ExportErrorCode = "panic"                      // failed (panic)
 )
 
 // ExportErrorCodes returns every export failure code.
@@ -363,6 +364,7 @@ func ExportErrorCodes() []ExportErrorCode {
 		ExportErrorCompressing,
 		ExportErrorZipUploadTimedOut,
 		ExportErrorZipUploadFailed,
+		ExportErrorZipUploadConnectionLost,
 		ExportErrorPanic,
 	}
 }

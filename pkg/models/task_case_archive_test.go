@@ -142,6 +142,7 @@ func TestExportErrorCodes(t *testing.T) {
 		"compressing",
 		"zip_upload_timed_out",
 		"zip_upload_failed",
+		"zip_upload_connection_lost",
 		"panic",
 	}
 	codes := ExportErrorCodes()
