@@ -164,6 +164,11 @@ type GetIdentityProviderConnectionsResponse struct {
 	// connections (decision 11). provisioning account is offered only while
 	// there is one.
 	VerifiedDomains []models.VerifiedDomain `json:"verifiedDomains"`
+	// EmailProofAvailable says whether the deployment can email the link
+	// that confirms a person's address at their first sign-in through a
+	// connection. Without it, a person with no account can join only
+	// through an invitation, a verified domain or provisioning account.
+	EmailProofAvailable bool `json:"emailProofAvailable"`
 }
 type GetIdentityProviderConnectionsSuccessResponse struct {
 	SuccessResponse
