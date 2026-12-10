@@ -229,6 +229,11 @@ type Task struct {
 	// so archiving never waits for or interrupts an export. A claim older
 	// than 10 minutes may be taken over.
 	//
+	// Deprecated: ArchiveRequested, ArchiveRequestedAt, ArchiveInProgress
+	// and ArchiveClaimedAt belonged to the polling archive loop. Archiving
+	// is driven per row by the archive queue (CaseMedia.ArchivePending,
+	// CaseMediaArchiveMessage); these fields are no longer written.
+	//
 	// ArchiveSummary is computed by hub-api from the case's rows when the
 	// case is returned and never stored.
 	ArchiveRequested   bool                `json:"archive_requested" bson:"archive_requested,omitempty"`

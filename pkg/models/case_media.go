@@ -168,10 +168,32 @@ type CaseMedia struct {
 	// Missing is set when the row's file was already gone when the loop
 	// tried to copy it (Vault answered 404). It is not retried; clients
 	// show it as deleted before it could be saved to the case.
-	ArchiveError         string `json:"archiveError,omitempty" bson:"archive_error,omitempty"`
-	ArchiveAttempts      int    `json:"archiveAttempts,omitempty" bson:"archive_attempts,omitempty"`
-	ArchiveNextAttemptAt int64  `json:"archiveNextAttemptAt,omitempty" bson:"archive_next_attempt_at,omitempty"`
-	Missing              bool   `json:"missing,omitempty" bson:"missing,omitempty"`
+	//
+	// ArchivePending is true while the row still has to be copied into
+	// the case folder: set when the row is added, when an edit completes
+	// and on a retry; cleared when the copy succeeds, when the row is
+	// found missing and when it fails for good
+	// (CaseMediaArchiveMaxAttempts). Rows without it on a case that
+	// predates the archive queue are "not requested". The archive worker
+	// and its sweep select rows on it (partial index on
+	// archive_pending: true).
+	//
+	// ArchiveSentAt is the Unix time in seconds an archive message was
+	// last published for the row (CaseMediaArchiveMessage). The sweep
+	// re-sends a pending row whose message is older than its re-send
+	// interval, and claims the re-send by updating this field.
+	//
+	// ArchiveForwardRequestedAt is the Unix time in seconds the row's
+	// recording was last requested from its edge Vault (the camera), for
+	// a row whose recording is only on the camera. The recording is
+	// archived once it has been forwarded to cloud storage.
+	ArchiveError              string `json:"archiveError,omitempty" bson:"archive_error,omitempty"`
+	ArchiveAttempts           int    `json:"archiveAttempts,omitempty" bson:"archive_attempts,omitempty"`
+	ArchiveNextAttemptAt      int64  `json:"archiveNextAttemptAt,omitempty" bson:"archive_next_attempt_at,omitempty"`
+	Missing                   bool   `json:"missing,omitempty" bson:"missing,omitempty"`
+	ArchivePending            bool   `json:"archivePending,omitempty" bson:"archive_pending,omitempty"`
+	ArchiveSentAt             int64  `json:"archiveSentAt,omitempty" bson:"archive_sent_at,omitempty"`
+	ArchiveForwardRequestedAt int64  `json:"archiveForwardRequestedAt,omitempty" bson:"archive_forward_requested_at,omitempty"`
 
 	CreatedAt int64  `json:"createdAt,omitempty" bson:"created_at,omitempty"`
 	CreatedBy string `json:"createdBy,omitempty" bson:"created_by,omitempty"`
