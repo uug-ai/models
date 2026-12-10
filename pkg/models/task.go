@@ -217,6 +217,13 @@ type Task struct {
 	// hub-pipeline-export polls for it (indexed) and clears it only when
 	// no row of the case is left to copy.
 	//
+	// ArchiveRequestedAt is when the task was last flagged after having
+	// nothing to archive. Whoever sets ArchiveRequested sets it only when
+	// the flag was false, so flagging an already flagged task keeps the
+	// original time; the archive loop unsets it together with the flag.
+	// It is the earliest a pending row can have started waiting (see
+	// CaseArchiveSummary.OldestPendingAgeSeconds).
+	//
 	// ArchiveInProgress and ArchiveClaimedAt are the archive loop's claim,
 	// separate from the export claim (ExportInProgress / ExportUpdatedAt)
 	// so archiving never waits for or interrupts an export. A claim older
@@ -224,10 +231,11 @@ type Task struct {
 	//
 	// ArchiveSummary is computed by hub-api from the case's rows when the
 	// case is returned and never stored.
-	ArchiveRequested  bool                `json:"archive_requested" bson:"archive_requested,omitempty"`
-	ArchiveInProgress bool                `json:"archive_in_progress" bson:"archive_in_progress,omitempty"`
-	ArchiveClaimedAt  time.Time           `json:"archive_claimed_at" bson:"archive_claimed_at,omitempty"`
-	ArchiveSummary    *CaseArchiveSummary `json:"archive_summary,omitempty" bson:"-"`
+	ArchiveRequested   bool                `json:"archive_requested" bson:"archive_requested,omitempty"`
+	ArchiveRequestedAt time.Time           `json:"archive_requested_at" bson:"archive_requested_at,omitempty"`
+	ArchiveInProgress  bool                `json:"archive_in_progress" bson:"archive_in_progress,omitempty"`
+	ArchiveClaimedAt   time.Time           `json:"archive_claimed_at" bson:"archive_claimed_at,omitempty"`
+	ArchiveSummary     *CaseArchiveSummary `json:"archive_summary,omitempty" bson:"-"`
 
 	// Retention / lifecycle.
 	//
@@ -379,7 +387,10 @@ type CaseArchiveSummary struct {
 
 	// OldestPendingAgeSeconds is how long the oldest pending row has
 	// waited, computed by the server so the user's clock does not matter
-	// (like Task.ExportHeartbeatAgeSeconds). Nil when nothing is pending.
+	// (like Task.ExportHeartbeatAgeSeconds). A row's wait is measured from
+	// the later of its created_at and the task's archive_requested_at, so
+	// rows of an old case flagged by a backfill do not all look stuck.
+	// Nil when nothing is pending.
 	OldestPendingAgeSeconds *int64 `json:"oldest_pending_age_seconds,omitempty" bson:"oldest_pending_age_seconds,omitempty"`
 }
 

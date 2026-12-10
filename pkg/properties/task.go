@@ -123,6 +123,7 @@ const (
 	TaskExportSelectionDirty = "export_selection_dirty"
 	TaskMediaCount = "media_count"
 	TaskArchiveRequested = "archive_requested"
+	TaskArchiveRequestedAt = "archive_requested_at"
 	TaskArchiveInProgress = "archive_in_progress"
 	TaskArchiveClaimedAt = "archive_claimed_at"
 	TaskRetentionDays = "retention_days"

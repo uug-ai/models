@@ -13,6 +13,7 @@ func TestTaskArchiveAndExportErrorFieldsRoundTrip(t *testing.T) {
 	claimedAt := time.Date(2026, 12, 10, 9, 30, 0, 0, time.UTC)
 	task := Task{
 		ArchiveRequested:    true,
+		ArchiveRequestedAt:  claimedAt.Add(-time.Minute),
 		ArchiveInProgress:   true,
 		ArchiveClaimedAt:    claimedAt,
 		ExportError:         ExportErrorVaultNoUrls,
@@ -42,15 +43,17 @@ func TestTaskArchiveAndExportErrorFieldsRoundTrip(t *testing.T) {
 			t.Errorf("%s = %#v, want %#v", key, value, want)
 		}
 	}
-	if _, err := doc.LookupErr("archive_claimed_at"); err != nil {
-		t.Errorf("archive_claimed_at not stored: %v", err)
+	for _, key := range []string{"archive_requested_at", "archive_claimed_at"} {
+		if _, err := doc.LookupErr(key); err != nil {
+			t.Errorf("%s not stored: %v", key, err)
+		}
 	}
 
 	var stored Task
 	if err := bson.Unmarshal(raw, &stored); err != nil {
 		t.Fatalf("bson.Unmarshal() error = %v", err)
 	}
-	if !stored.ArchiveRequested || !stored.ArchiveInProgress || !stored.ArchiveClaimedAt.Equal(claimedAt) ||
+	if !stored.ArchiveRequested || !stored.ArchiveRequestedAt.Equal(task.ArchiveRequestedAt) || !stored.ArchiveInProgress || !stored.ArchiveClaimedAt.Equal(claimedAt) ||
 		stored.ExportError != ExportErrorVaultNoUrls || stored.ExportSelectedCount != 102 {
 		t.Errorf("fields did not round-trip: %+v", stored)
 	}
@@ -61,6 +64,7 @@ func TestTaskArchiveAndExportErrorFieldsRoundTrip(t *testing.T) {
 	}
 	for _, want := range []string{
 		`"archive_requested":true`,
+		`"archive_requested_at":"2026-12-10T09:29:00Z"`,
 		`"archive_in_progress":true`,
 		`"archive_claimed_at":"2026-12-10T09:30:00Z"`,
 		`"export_error":"vault_no_urls"`,
@@ -77,7 +81,7 @@ func TestTaskWithoutArchiveStateStoresNothing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("bson.Marshal() error = %v", err)
 	}
-	for _, key := range []string{"archive_requested", "archive_in_progress", "archive_claimed_at", "export_error", "export_selected_count", "archive_summary"} {
+	for _, key := range []string{"archive_requested", "archive_requested_at", "archive_in_progress", "archive_claimed_at", "export_error", "export_selected_count", "archive_summary"} {
 		if _, err := bson.Raw(raw).LookupErr(key); err == nil {
 			t.Errorf("%s stored on an empty task", key)
 		}
