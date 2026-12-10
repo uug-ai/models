@@ -69,6 +69,10 @@ const (
 	// InvitationLinkRequired: the account's address is set by someone else
 	// (a sub-account), so it proves nothing; accept with the emailed link.
 	InvitationLinkRequired InvitationResponseStatus = "invitation_link_required"
+	// InvitationThroughConnection: an identity provider connection sent the
+	// invitation, so no account is created from it with a password; the
+	// invitee signs in through the connection, or to an existing account.
+	InvitationThroughConnection InvitationResponseStatus = "invitation_through_connection"
 )
 
 // String returns the string representation of the invitation status.
@@ -102,6 +106,7 @@ func (s InvitationResponseStatus) Translate(lang string) string {
 			InvitationAccountExists:         "This address already has an account; sign in to accept the invitation",
 			InvitationUsernameExists:        "This username is already taken",
 			InvitationLinkRequired:          "Open the link in the invitation email to accept it",
+			InvitationThroughConnection:     "Accept this invitation by signing in through your identity provider, or with an existing account",
 			InvitationPending:               "This address already has an open invitation",
 			InvitationAlreadyMember:         "This address already belongs to a member of the organisation",
 			InvitationClosed:                "This invitation is no longer valid",
@@ -257,6 +262,12 @@ type GetInvitationByTokenResponse struct {
 	// in through the connection (its start, with ?invitation=<token>), not
 	// with a password.
 	Connection *OrganisationSignInConnection `json:"connection,omitempty"`
+	// ConnectionUnavailable is set when a connection's SCIM sent the
+	// invitation but the connection cannot sign people in now: it is
+	// disabled, or the organisation has no sign-in name. The person accepts
+	// with an existing account, or once the connection is available again;
+	// no account is created from the invitation with a password.
+	ConnectionUnavailable bool `json:"connectionUnavailable,omitempty"`
 }
 type GetInvitationByTokenSuccessResponse struct {
 	SuccessResponse

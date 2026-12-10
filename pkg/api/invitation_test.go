@@ -16,7 +16,7 @@ var invitationStatuses = []InvitationResponseStatus{
 	InvitationClosed, InvitationEmailMismatch, InvitationExceedsAccess, InvitationOwnerOnly, InvitationRoleNotFound,
 	InvitationTeamNotFound, InvitationTeamManagedByProvider, InvitationLegacyMode,
 	InvitationSignUpSuccess, InvitationSignUpFailed, InvitationSignUpDisabled, InvitationAccountExists,
-	InvitationUsernameExists, InvitationLinkRequired,
+	InvitationUsernameExists, InvitationLinkRequired, InvitationThroughConnection,
 }
 
 func TestInvitationResponseStatusTranslate(t *testing.T) {
