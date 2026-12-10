@@ -3,7 +3,7 @@ package models
 // CaseMediaArchiveQueue is the queue archive messages are published to.
 // One message asks the archive worker to copy one case_media row into
 // its case folder on the archive storage.
-const CaseMediaArchiveQueue = "kcloud-archive-queue"
+const CaseMediaArchiveQueue = "hub-archive-queue"
 
 // CaseMediaArchiveReason says why an archive message was published. It
 // is informational (logs, metrics): the worker reads the row and does
