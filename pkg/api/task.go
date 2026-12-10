@@ -232,6 +232,14 @@ type TaskOverview struct {
 	DownloadedFiles  []string                `json:"downloaded_files,omitempty" bson:"downloaded_files,omitempty"`
 	MediaCount       int                     `json:"mediaCount,omitempty" bson:"mediaCount,omitempty"`
 	ExpiresAt        *int64                  `json:"expires_at,omitempty" bson:"expires_at,omitempty"`
+
+	// Export and archive state for the list's warning icon. See the
+	// fields of the same name on models.Task. ArchiveSummary is computed
+	// by hub-api when the list is returned.
+	ExportSelectedCount int                        `json:"export_selected_count,omitempty" bson:"export_selected_count,omitempty"`
+	ExportError         models.ExportErrorCode     `json:"export_error,omitempty" bson:"export_error,omitempty"`
+	ArchiveRequested    bool                       `json:"archive_requested,omitempty" bson:"archive_requested,omitempty"`
+	ArchiveSummary      *models.CaseArchiveSummary `json:"archive_summary,omitempty" bson:"archive_summary,omitempty"`
 }
 
 type GetTasksOverviewResponse struct {

@@ -136,6 +136,21 @@ type Task struct {
 	ExportInProgress bool         `json:"export_in_progress" bson:"export_in_progress,omitempty"`
 	ExportRevision   int64        `json:"export_revision" bson:"export_revision,omitempty"`
 
+	// ExportSelectedCount is the number of files the last export selected
+	// for the bundle (recordings and attachments), written by
+	// hub-pipeline-export at the same moment as ExportFilesCount.
+	// ExportFilesCount counts only the recordings Vault signed, so the
+	// difference is what the export left out. Zero on exports made before
+	// the field existed.
+	ExportSelectedCount int `json:"export_selected_count" bson:"export_selected_count,omitempty"`
+
+	// ExportError is the code of the last export failure, next to the
+	// "failed (…)" text in ExportStatus, so clients can translate it. One
+	// of the ExportError* constants. hub-pipeline-export writes it when a
+	// run fails and clears it when a run is claimed. Empty when the last
+	// run did not fail.
+	ExportError ExportErrorCode `json:"export_error,omitempty" bson:"export_error,omitempty"`
+
 	// ExportStep is the step a running export is on and how far that step
 	// has got. hub-pipeline-export writes it in the same update as
 	// ExportProgress; hub-api and the worker unset it when a run is
@@ -192,6 +207,27 @@ type Task struct {
 	// Number of source case_media rows attached to this task. Mirrors
 	// case_media documents where role == "source" and task_id matches.
 	MediaCount int `json:"media_count" bson:"media_count,omitempty"`
+
+	// Case archiving: copying every case_media row into the case folder on
+	// the archive provider, separate from exports.
+	//
+	// ArchiveRequested is set whenever something enters the case (hub-api
+	// when the case is created with media or media is added,
+	// hub-pipeline-analysis when an edit completes). The archive loop in
+	// hub-pipeline-export polls for it (indexed) and clears it only when
+	// no row of the case is left to copy.
+	//
+	// ArchiveInProgress and ArchiveClaimedAt are the archive loop's claim,
+	// separate from the export claim (ExportInProgress / ExportUpdatedAt)
+	// so archiving never waits for or interrupts an export. A claim older
+	// than 10 minutes may be taken over.
+	//
+	// ArchiveSummary is computed by hub-api from the case's rows when the
+	// case is returned and never stored.
+	ArchiveRequested  bool                `json:"archive_requested" bson:"archive_requested,omitempty"`
+	ArchiveInProgress bool                `json:"archive_in_progress" bson:"archive_in_progress,omitempty"`
+	ArchiveClaimedAt  time.Time           `json:"archive_claimed_at" bson:"archive_claimed_at,omitempty"`
+	ArchiveSummary    *CaseArchiveSummary `json:"archive_summary,omitempty" bson:"-"`
 
 	// Retention / lifecycle.
 	//
@@ -278,6 +314,74 @@ const (
 	ExportStepArchiving   = "archiving"
 	ExportStepUploading   = "uploading"
 )
+
+// ExportErrorCode is why an export run failed, stored in Task.ExportError.
+// The worker writes only the code; clients map it to a message and an
+// action.
+type ExportErrorCode string
+
+// Export failure codes, one per "failed (…)" status hub-pipeline-export
+// writes. The comment gives today's ExportStatus text.
+const (
+	ExportErrorDirectoryCreation   ExportErrorCode = "directory_creation"    // failed (directory creation)
+	ExportErrorLoadMedia           ExportErrorCode = "load_media"            // failed (load media)
+	ExportErrorNothingToExport     ExportErrorCode = "nothing_to_export"     // failed (nothing to export)
+	ExportErrorVaultSignError      ExportErrorCode = "vault_sign_error"      // failed (vault error)
+	ExportErrorVaultNoUrls         ExportErrorCode = "vault_no_urls"         // failed (no media urls)
+	ExportErrorDownloadsTimedOut   ExportErrorCode = "downloads_timed_out"   // failed (downloads timed out)
+	ExportErrorDownloadsFailed     ExportErrorCode = "downloads_failed"      // failed (all downloads failed)
+	ExportErrorAttachmentsTimedOut ExportErrorCode = "attachments_timed_out" // failed (attachments timed out)
+	ExportErrorAttachmentsFailed   ExportErrorCode = "attachments_failed"    // failed (all attachments failed)
+	ExportErrorEmptyBundle         ExportErrorCode = "empty_bundle"          // failed (empty bundle)
+	ExportErrorCompressing         ExportErrorCode = "compressing"           // failed (compressing)
+	ExportErrorZipUploadTimedOut   ExportErrorCode = "zip_upload_timed_out"  // failed (upload timed out)
+	ExportErrorZipUploadFailed     ExportErrorCode = "zip_upload_failed"     // failed (zip upload)
+	ExportErrorPanic               ExportErrorCode = "panic"                 // failed (panic)
+)
+
+// ExportErrorCodes returns every export failure code.
+func ExportErrorCodes() []ExportErrorCode {
+	return []ExportErrorCode{
+		ExportErrorDirectoryCreation,
+		ExportErrorLoadMedia,
+		ExportErrorNothingToExport,
+		ExportErrorVaultSignError,
+		ExportErrorVaultNoUrls,
+		ExportErrorDownloadsTimedOut,
+		ExportErrorDownloadsFailed,
+		ExportErrorAttachmentsTimedOut,
+		ExportErrorAttachmentsFailed,
+		ExportErrorEmptyBundle,
+		ExportErrorCompressing,
+		ExportErrorZipUploadTimedOut,
+		ExportErrorZipUploadFailed,
+		ExportErrorPanic,
+	}
+}
+
+// CaseArchiveSummary is how far a case's rows are saved to the case
+// folder. hub-api computes it from the case_media rows when it returns a
+// case; it is never stored. Every row of the case counts once:
+//
+//   - Saved: the row's file is in the case folder.
+//   - Pending: not saved yet and still to be copied, including rows that
+//     failed fewer than CaseMediaArchiveMaxAttempts times and wait for
+//     their retry.
+//   - Failed: not saved after CaseMediaArchiveMaxAttempts attempts; left
+//     for a person to retry.
+//   - Missing: the file was gone before it could be copied
+//     (CaseMedia.Missing).
+type CaseArchiveSummary struct {
+	Saved   int `json:"saved" bson:"saved"`
+	Pending int `json:"pending" bson:"pending"`
+	Failed  int `json:"failed" bson:"failed"`
+	Missing int `json:"missing" bson:"missing"`
+
+	// OldestPendingAgeSeconds is how long the oldest pending row has
+	// waited, computed by the server so the user's clock does not matter
+	// (like Task.ExportHeartbeatAgeSeconds). Nil when nothing is pending.
+	OldestPendingAgeSeconds *int64 `json:"oldest_pending_age_seconds,omitempty" bson:"oldest_pending_age_seconds,omitempty"`
+}
 
 // ExportFile is the legacy media descriptor embedded on Task.ExportFiles.
 // Kept only for the v20130101 API surface; new code uses CaseMedia.
