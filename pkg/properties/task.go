@@ -3,6 +3,15 @@
 
 package properties
 
+// CaseArchiveSummary property field names (BSON)
+const (
+	CaseArchiveSummarySaved = "saved"
+	CaseArchiveSummaryPending = "pending"
+	CaseArchiveSummaryFailed = "failed"
+	CaseArchiveSummaryMissing = "missing"
+	CaseArchiveSummaryOldestPendingAgeSeconds = "oldest_pending_age_seconds"
+)
+
 // CompressedPart property field names (BSON)
 const (
 	CompressedPartFile = "file"
@@ -105,12 +114,18 @@ const (
 	TaskExportRequested = "export_requested"
 	TaskExportInProgress = "export_in_progress"
 	TaskExportRevision = "export_revision"
+	TaskExportSelectedCount = "export_selected_count"
+	TaskExportError = "export_error"
 	TaskExportStep = "export_step"
 	TaskExportSupersededZips = "export_superseded_zips"
 	TaskExportPendingForwards = "export_pending_forwards"
 	TaskExportUpdatedAt = "export_updated_at"
 	TaskExportSelectionDirty = "export_selection_dirty"
 	TaskMediaCount = "media_count"
+	TaskArchiveRequested = "archive_requested"
+	TaskArchiveRequestedAt = "archive_requested_at"
+	TaskArchiveInProgress = "archive_in_progress"
+	TaskArchiveClaimedAt = "archive_claimed_at"
 	TaskRetentionDays = "retention_days"
 	TaskExpiresAt = "expires_at"
 	TaskExpiresAtOverridden = "expires_at_overridden"

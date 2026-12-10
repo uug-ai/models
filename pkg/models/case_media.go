@@ -145,6 +145,34 @@ type CaseMedia struct {
 	AnalysisId      *primitive.ObjectID `json:"analysisId,omitempty" bson:"analysis_id,omitempty"`
 	FaceRedactionId *primitive.ObjectID `json:"faceRedactionId,omitempty" bson:"face_redaction_id,omitempty"`
 
+	// Case archiving. The archive loop in hub-pipeline-export copies
+	// every row of a case into the case folder on the archive provider
+	// and rewrites File/Provider (and the video, thumbnail and sprite
+	// keys on sources) to the copy. These fields record copies that did
+	// not work; a row that was copied carries none of them.
+	//
+	// ArchiveError is the reason the last copy of this row failed, for
+	// admins and logs; users see a generic "not saved yet" state. Cleared
+	// when the copy succeeds.
+	//
+	// ArchiveAttempts counts failed copies. The loop retries with backoff
+	// and stops at CaseMediaArchiveMaxAttempts, after which the row is
+	// left for a person to look at. Resetting it to 0 (with
+	// ArchiveNextAttemptAt) queues the row again.
+	//
+	// ArchiveNextAttemptAt is the Unix time in seconds before which the
+	// loop does not retry the row: the backoff after a failed copy
+	// (1 minute, doubling, at most 1 hour). Zero means "copy on the next
+	// pass".
+	//
+	// Missing is set when the row's file was already gone when the loop
+	// tried to copy it (Vault answered 404). It is not retried; clients
+	// show it as deleted before it could be saved to the case.
+	ArchiveError         string `json:"archiveError,omitempty" bson:"archive_error,omitempty"`
+	ArchiveAttempts      int    `json:"archiveAttempts,omitempty" bson:"archive_attempts,omitempty"`
+	ArchiveNextAttemptAt int64  `json:"archiveNextAttemptAt,omitempty" bson:"archive_next_attempt_at,omitempty"`
+	Missing              bool   `json:"missing,omitempty" bson:"missing,omitempty"`
+
 	CreatedAt int64  `json:"createdAt,omitempty" bson:"created_at,omitempty"`
 	CreatedBy string `json:"createdBy,omitempty" bson:"created_by,omitempty"`
 	UpdatedAt int64  `json:"updatedAt,omitempty" bson:"updated_at,omitempty"`
@@ -184,6 +212,12 @@ const (
 	CaseMediaRoleSource CaseMediaRole = "source"
 	CaseMediaRoleEdit   CaseMediaRole = "edit"
 )
+
+// CaseMediaArchiveMaxAttempts is how many failed copies of a row the
+// archive loop makes before it stops retrying (CaseMedia.ArchiveAttempts).
+// A row at this count that is not in the case folder counts as failed
+// rather than pending.
+const CaseMediaArchiveMaxAttempts = 10
 
 // CaseMediaAction enumerates the supported edit actions. Only meaningful
 // when CaseMedia.Role == "edit". The "composite" action is a sequence of
