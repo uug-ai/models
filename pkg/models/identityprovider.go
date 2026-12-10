@@ -165,6 +165,26 @@ type IdentityProviderScim struct {
 	// the first request: the json has no omitempty, so clients tell "never
 	// used" (null) from an API that does not record it (absent).
 	LastUsedAt *time.Time `json:"lastUsedAt" bson:"lastUsedAt,omitempty"`
+	// SubjectMismatch is the last sign-in through the connection that SCIM
+	// could not recognise: SCIM lists the person, but under an external id
+	// other than the subject the sign-in returned. Until the provider sends
+	// the subject claim's value as the external id, SCIM cannot reach these
+	// people. Nil while there is none; a sign-in SCIM recognises, or a change
+	// of the subject claim, clears it.
+	SubjectMismatch *IdentityProviderScimSubjectMismatch `json:"subjectMismatch,omitempty" bson:"subjectMismatch,omitempty"`
+}
+
+// IdentityProviderScimSubjectMismatch describes a sign-in SCIM could not
+// recognise (IdentityProviderScim.SubjectMismatch).
+type IdentityProviderScimSubjectMismatch struct {
+	At time.Time `json:"at" bson:"at"`
+	// Email is the address SCIM recorded for the person.
+	Email string `json:"email,omitempty" bson:"email,omitempty"`
+	// SubjectClaim is the claim the sign-in read, and Subject its value.
+	SubjectClaim string `json:"subjectClaim" bson:"subjectClaim"`
+	Subject      string `json:"subject" bson:"subject"`
+	// ExternalId is what SCIM sent for the person; empty when it sent none.
+	ExternalId string `json:"externalId,omitempty" bson:"externalId,omitempty"`
 }
 
 // ProvisioningMode is the connection's provisioning: invite when none is
