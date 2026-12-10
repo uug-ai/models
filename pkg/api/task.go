@@ -42,6 +42,11 @@ const (
 	TaskAttachmentNotFound      TaskStatus = "Task_attachment_not_found"
 	TaskAttachmentTooLarge      TaskStatus = "Task_attachment_too_large"
 	TaskAttachmentTypeRejected  TaskStatus = "Task_attachment_type_rejected"
+	// TaskAttachmentStorageRefused: the storage refused to store or
+	// delete the attachment because of the storage it was asked to use
+	// (for example an unknown provider). A configuration problem for an
+	// administrator, not something the user can fix.
+	TaskAttachmentStorageRefused TaskStatus = "Task_attachment_storage_refused"
 
 	// Handing a case to another reporter (POST /tasks/:id/reporter).
 	TaskReporterNotMember TaskStatus = "Task_reporter_not_member"
@@ -75,15 +80,16 @@ func (ms TaskStatus) Translate(lang string) string {
 			TaskExportRequestFailed:  "Failed to queue export bundle generation",
 			TaskExportAlreadyActive:  "An export is already in progress for this task",
 
-			TaskAttachmentAddSuccess:    "Attachment added to the case successfully",
-			TaskAttachmentAddFailed:     "Failed to add attachment to the case",
-			TaskAttachmentUpdateSuccess: "Attachment updated successfully",
-			TaskAttachmentUpdateFailed:  "Failed to update attachment",
-			TaskAttachmentDeleteSuccess: "Attachment removed successfully",
-			TaskAttachmentDeleteFailed:  "Failed to remove attachment",
-			TaskAttachmentNotFound:      "Attachment not found on this case",
-			TaskAttachmentTooLarge:      "Attachment exceeds the size limit",
-			TaskAttachmentTypeRejected:  "Attachment file type is not allowed",
+			TaskAttachmentAddSuccess:     "Attachment added to the case successfully",
+			TaskAttachmentAddFailed:      "Failed to add attachment to the case",
+			TaskAttachmentUpdateSuccess:  "Attachment updated successfully",
+			TaskAttachmentUpdateFailed:   "Failed to update attachment",
+			TaskAttachmentDeleteSuccess:  "Attachment removed successfully",
+			TaskAttachmentDeleteFailed:   "Failed to remove attachment",
+			TaskAttachmentNotFound:       "Attachment not found on this case",
+			TaskAttachmentTooLarge:       "Attachment exceeds the size limit",
+			TaskAttachmentTypeRejected:   "Attachment file type is not allowed",
+			TaskAttachmentStorageRefused: "The attachment storage refused the request. Contact your administrator.",
 
 			TaskReporterNotMember: "The new reporter is not a member of this organisation",
 		},
