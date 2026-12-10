@@ -381,17 +381,26 @@ func ExportErrorCodes() []ExportErrorCode {
 //     for a person to retry.
 //   - Missing: the file was gone before it could be copied
 //     (CaseMedia.Missing).
+//   - NotRequested: not saved, on a case nobody has flagged for archiving
+//     (archive_requested false). Cases from before the archive loop are
+//     not backfilled; their rows count here until something enters the
+//     case or a user asks to save it (the archive retry endpoint), and
+//     they are never reported as stuck.
 type CaseArchiveSummary struct {
 	Saved   int `json:"saved" bson:"saved"`
 	Pending int `json:"pending" bson:"pending"`
 	Failed  int `json:"failed" bson:"failed"`
 	Missing int `json:"missing" bson:"missing"`
+	// NotRequested counts unsaved rows on an unflagged case; see above.
+	// Such rows are never Pending and never count towards
+	// OldestPendingAgeSeconds.
+	NotRequested int `json:"not_requested" bson:"not_requested"`
 
 	// OldestPendingAgeSeconds is how long the oldest pending row has
 	// waited, computed by the server so the user's clock does not matter
 	// (like Task.ExportHeartbeatAgeSeconds). A row's wait is measured from
 	// the later of its created_at and the task's archive_requested_at, so
-	// rows of an old case flagged by a backfill do not all look stuck.
+	// rows of an old case flagged later do not all look stuck.
 	// Nil when nothing is pending.
 	OldestPendingAgeSeconds *int64 `json:"oldest_pending_age_seconds,omitempty" bson:"oldest_pending_age_seconds,omitempty"`
 }

@@ -16,6 +16,7 @@ const (
 	CaseAttachmentSha256 = "sha256"
 	CaseAttachmentFile = "file"
 	CaseAttachmentProvider = "provider"
+	CaseAttachmentStorageAccount = "storage_account"
 	CaseAttachmentThumbnailFile = "thumbnail_file"
 	CaseAttachmentThumbnailProvider = "thumbnail_provider"
 	CaseAttachmentRelatedCaseMediaId = "related_case_media_id"

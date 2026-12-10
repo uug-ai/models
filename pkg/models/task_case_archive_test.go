@@ -113,7 +113,7 @@ func TestTaskArchiveSummaryIsServedButNeverStored(t *testing.T) {
 	if err != nil {
 		t.Fatalf("json.Marshal() error = %v", err)
 	}
-	want := `"archive_summary":{"saved":98,"pending":2,"failed":1,"missing":1,"oldest_pending_age_seconds":960}`
+	want := `"archive_summary":{"saved":98,"pending":2,"failed":1,"missing":1,"not_requested":0,"oldest_pending_age_seconds":960}`
 	if !strings.Contains(string(served), want) {
 		t.Errorf("JSON misses %s: %s", want, served)
 	}
@@ -122,7 +122,7 @@ func TestTaskArchiveSummaryIsServedButNeverStored(t *testing.T) {
 	if err != nil {
 		t.Fatalf("json.Marshal() error = %v", err)
 	}
-	if got := string(nothingPending); got != `{"saved":3,"pending":0,"failed":0,"missing":0}` {
+	if got := string(nothingPending); got != `{"saved":3,"pending":0,"failed":0,"missing":0,"not_requested":0}` {
 		t.Errorf("summary without pending rows = %s", got)
 	}
 }
