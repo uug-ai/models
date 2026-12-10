@@ -178,6 +178,11 @@ type CaseMedia struct {
 	// and its sweep select rows on it (partial index on
 	// archive_pending: true).
 	//
+	// ArchivePendingSince is the Unix time in seconds the row last became
+	// pending (added, edit completed, retried). It does not move while
+	// the row stays pending, so clients can tell how long it has waited
+	// (CaseArchiveSummary.OldestPendingAgeSeconds).
+	//
 	// ArchiveSentAt is the Unix time in seconds an archive message was
 	// last published for the row (CaseMediaArchiveMessage). The sweep
 	// re-sends a pending row whose message is older than its re-send
@@ -192,6 +197,7 @@ type CaseMedia struct {
 	ArchiveNextAttemptAt      int64  `json:"archiveNextAttemptAt,omitempty" bson:"archive_next_attempt_at,omitempty"`
 	Missing                   bool   `json:"missing,omitempty" bson:"missing,omitempty"`
 	ArchivePending            bool   `json:"archivePending,omitempty" bson:"archive_pending,omitempty"`
+	ArchivePendingSince       int64  `json:"archivePendingSince,omitempty" bson:"archive_pending_since,omitempty"`
 	ArchiveSentAt             int64  `json:"archiveSentAt,omitempty" bson:"archive_sent_at,omitempty"`
 	ArchiveForwardRequestedAt int64  `json:"archiveForwardRequestedAt,omitempty" bson:"archive_forward_requested_at,omitempty"`
 

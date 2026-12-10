@@ -47,6 +47,7 @@ const (
 	CaseMediaArchiveNextAttemptAt = "archive_next_attempt_at"
 	CaseMediaMissing = "missing"
 	CaseMediaArchivePending = "archive_pending"
+	CaseMediaArchivePendingSince = "archive_pending_since"
 	CaseMediaArchiveSentAt = "archive_sent_at"
 	CaseMediaArchiveForwardRequestedAt = "archive_forward_requested_at"
 	CaseMediaCreatedAt = "created_at"
