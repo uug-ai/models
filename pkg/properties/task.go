@@ -9,6 +9,7 @@ const (
 	CaseArchiveSummaryPending = "pending"
 	CaseArchiveSummaryFailed = "failed"
 	CaseArchiveSummaryMissing = "missing"
+	CaseArchiveSummaryNotRequested = "not_requested"
 	CaseArchiveSummaryOldestPendingAgeSeconds = "oldest_pending_age_seconds"
 )
 
