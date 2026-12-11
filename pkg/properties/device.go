@@ -110,6 +110,7 @@ const (
 	DeviceLocation = "location"
 	DeviceAgent = "agent"
 	DeviceMetadata = "metadata"
+	DeviceFactory = "factory"
 	DeviceCamera = "camera"
 	DeviceLightSensor = "lightSensor"
 	DeviceHumiditySensor = "humiditySensor"
@@ -149,6 +150,15 @@ const (
 	DeviceAgentMemoryProcess = "memoryProcess"
 	DeviceAgentHubEncryption = "hubEncryption"
 	DeviceAgentE2EEncryption = "e2eEncryption"
+)
+
+// DeviceFactory property field names (BSON)
+const (
+	DeviceFactoryFactoryId = "factoryId"
+	DeviceFactoryFactoryKey = "factoryKey"
+	DeviceFactoryDeployment = "deployment"
+	DeviceFactoryConfigStore = "configStore"
+	DeviceFactoryListedAt = "listedAt"
 )
 
 // DeviceKey property field names (BSON)
