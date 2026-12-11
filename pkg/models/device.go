@@ -157,9 +157,11 @@ const (
 //   - Agent:        written only by the heartbeat (DeviceHeartbeat)
 //   - Metadata:     written only by user edits (DevicePatch)
 //   - capabilities: reported fields by the heartbeat, saved configuration by users
+//   - Factory:      written only by the heartbeat of the Factory that runs the
+//     agent (FactoryHeartbeat.DeviceLink)
 //
 // DeviceHeartbeat and DevicePatch build the $set documents for the two
-// writers; their paths never overlap.
+// device writers; their paths never overlap, nor overlap Factory.
 //
 // Writers $set explicit paths, never the whole struct, so a nil capability
 // never removes one registered elsewhere. Removing a capability is an explicit
@@ -205,6 +207,11 @@ type Device struct {
 
 	Agent    *DeviceAgent    `json:"agent,omitempty" bson:"agent,omitempty"`
 	Metadata *DeviceMetadata `json:"metadata,omitempty" bson:"metadata,omitempty"`
+
+	// Factory is set when a Kerberos Factory runs the agent: configuration
+	// edits then go through that Factory. The Factory may live in another
+	// project than the device.
+	Factory *DeviceFactory `json:"factory,omitempty" bson:"factory,omitempty"`
 
 	// Capabilities. Each is optional and any combination is valid, e.g. a camera
 	// with a built-in humidity sensor sets both Camera and HumiditySensor.
@@ -457,6 +464,26 @@ type DeviceAgent struct {
 	E2EEncryption bool `json:"e2eEncryption" bson:"e2eEncryption"`
 }
 
+// DeviceFactory says which Factory runs the agent. Written only by that
+// Factory's heartbeat (FactoryHeartbeat.DeviceLink), and only for an agent
+// proven to belong to the device's project.
+type DeviceFactory struct {
+	FactoryId   primitive.ObjectID `json:"factoryId" bson:"factoryId"`
+	FactoryKey  string             `json:"factoryKey" bson:"factoryKey"`             // device_id of MQTT messages to the Factory
+	Deployment  string             `json:"deployment" bson:"deployment"`             // Kubernetes Deployment of the agent
+	ConfigStore string             `json:"configStore" bson:"configStore,omitempty"` // "configmap", "secret" or "mongodb"
+	ListedAt    int64              `json:"listedAt" bson:"listedAt"`                 // milliseconds since epoch, hub clock: last heartbeat that listed it
+}
+
+// DeviceFactoryAtRuntime is the Factory that runs a device, as the device's
+// readers see it (Factory.DeviceRuntime): computed when the device is read.
+type DeviceFactoryAtRuntime struct {
+	Key           string                 `json:"key"`
+	Name          string                 `json:"name"`
+	Status        DeviceConnectionStatus `json:"status"`
+	RemoteControl bool                   `json:"remoteControl"`
+}
+
 // DeviceMonitor is owned by hub-monitor-device: the last state it notified
 // about, used to detect transitions. Readers use the derived
 // AtRuntimeMetadata.Status instead.
@@ -549,6 +576,8 @@ type DeviceAtRuntimeMetadata struct {
 	Groups       []GroupOption          `json:"groups,omitempty"`
 	Capabilities []DeviceCapability     `json:"capabilities,omitempty"`
 	Status       DeviceConnectionStatus `json:"status"`
+	// Factory is set for a device with a Factory link.
+	Factory *DeviceFactoryAtRuntime `json:"factory,omitempty"`
 }
 
 // DevicePatch is the request body for a device update. It targets the
