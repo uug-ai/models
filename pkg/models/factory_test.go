@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -479,5 +480,38 @@ func TestDeviceFactoryLink(t *testing.T) {
 	_ = bson.Unmarshal(data, &raw)
 	if _, ok := raw[DeviceFactoryPath]; ok {
 		t.Fatal("a device without a Factory stores a factory field")
+	}
+}
+
+// Who holds the Factory permissions: Project admin holds all of them (it holds
+// every project permission); Viewer and Editor hold none. Managing a Factory
+// is owner-only to grant, reading it is not. The legacy tiers are pinned in
+// TestBuiltInLegacyRolesMatchVerifiedSets: admins read, guests and editors
+// see nothing.
+func TestFactoryPermissionsBySystemRole(t *testing.T) {
+	factory := []Permission{PermissionFactoriesRead, PermissionFactoriesManage, PermissionFactoriesPage}
+
+	admin := ExpandPermissions(systemRoleFor(t, RoleKeyProjectAdmin).Permissions)
+	for _, permission := range factory {
+		if !slices.Contains(admin, permission) {
+			t.Errorf("project admin lacks %s", permission)
+		}
+	}
+	for _, key := range []RoleKey{RoleKeyViewer, RoleKeyEditor} {
+		held := ExpandPermissions(systemRoleFor(t, key).Permissions)
+		for _, permission := range factory {
+			if slices.Contains(held, permission) {
+				t.Errorf("%s holds %s", key, permission)
+			}
+		}
+	}
+
+	for permission, ownerOnly := range map[Permission]bool{
+		PermissionFactoriesRead: false, PermissionFactoriesManage: true, PermissionFactoriesPage: false,
+	} {
+		definition, ok := LookupPermission(permission)
+		if !ok || definition.Level != LevelProject || definition.OwnerOnly != ownerOnly || definition.PlanGated {
+			t.Errorf("%s: %+v, want project level, owner-only %v, not plan gated", permission, definition, ownerOnly)
+		}
 	}
 }

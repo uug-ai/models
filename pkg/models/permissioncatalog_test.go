@@ -275,6 +275,7 @@ func TestDomainPermissionLevels(t *testing.T) {
 		{"days", DayPermissions, project},
 		{"channels", ChannelPermissions, project},
 		{"devices", DevicePermissions, project},
+		{"factories", FactoryPermissions, project},
 		{"sites", SitePermissions, project},
 		{"groups", GroupPermissions, project},
 		{"floor plans", FloorPlanPermissions, project},
@@ -584,6 +585,7 @@ func TestOwnerOnlyPermissions(t *testing.T) {
 	ownerOnly := []Permission{
 		PermissionWorkflowsCreate, PermissionWorkflowsUpdate, PermissionWorkflowsDelete, PermissionWorkflowRunsUpdate,
 		PermissionDevicesDelete, PermissionDevicesManagePermissions, PermissionDevicesManageRecording, PermissionDevicesReadLogs,
+		PermissionFactoriesManage,
 		PermissionChannelsPage, PermissionSubscriptionPage, PermissionCasesOversee,
 	}
 	ownerOnly = append(ownerOnly, ChannelPermissions()...)

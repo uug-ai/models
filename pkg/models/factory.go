@@ -11,6 +11,28 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
+const (
+	// PermissionFactoriesRead lists the project's Factories and the Agents
+	// they run. Rows of Agents the holder cannot read are redacted
+	// (FactoryAgent.Redacted).
+	PermissionFactoriesRead Permission = "factories.read"
+	// PermissionFactoriesManage renames and removes a Factory and manages it
+	// from Hub: its Agents' global settings and template, and creating,
+	// deleting, restarting and upgrading Agents. Owner-only to grant. Editing
+	// one Agent's configuration through its Factory is devices.configure.
+	PermissionFactoriesManage Permission = "factories.manage"
+)
+
+var factoryPermissions = []Permission{
+	PermissionFactoriesRead,
+	PermissionFactoriesManage,
+}
+
+// FactoryPermissions returns the canonical Factory permission catalog.
+func FactoryPermissions() []Permission {
+	return append([]Permission(nil), factoryPermissions...)
+}
+
 // --------------------------------------------------------------------
 // Data model for factory
 //

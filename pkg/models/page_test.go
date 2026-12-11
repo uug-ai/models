@@ -12,7 +12,7 @@ import (
 
 // pagesWithoutLegacyAlias are pages added after the pages.* names were
 // retired: no role was ever stored with an older name for them.
-var pagesWithoutLegacyAlias = []Permission{PermissionMarkersPage}
+var pagesWithoutLegacyAlias = []Permission{PermissionMarkersPage, PermissionFactoriesPage}
 
 func TestPagePermissionAliases(t *testing.T) {
 	aliased := map[Permission]int{}

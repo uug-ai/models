@@ -80,6 +80,7 @@ var permissionGroups = []permissionGroup{
 	{level: LevelProject, permissions: channelPermissions, ownerOnly: channelPermissions},
 	{level: LevelProject, permissions: devicePermissions, implies: devicePermissionImplications,
 		ownerOnly: []Permission{PermissionDevicesDelete, PermissionDevicesManagePermissions, PermissionDevicesManageRecording, PermissionDevicesReadLogs}},
+	{level: LevelProject, permissions: factoryPermissions, ownerOnly: []Permission{PermissionFactoriesManage}},
 	{level: LevelProject, permissions: sitePermissions},
 	{level: LevelProject, permissions: groupPermissions},
 	{level: LevelProject, permissions: floorPlanPermissions},

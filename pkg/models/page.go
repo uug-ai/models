@@ -15,14 +15,17 @@ const (
 	PermissionAnalyticsPage    Permission = "analytics.page"
 	// PermissionMarkersPage shows the Marker overview, under Analytics: a
 	// holder needs analytics.page as well. It has no legacy pages.* name.
-	PermissionMarkersPage      Permission = "markers.page"
-	PermissionWatchlistPage    Permission = "watchlist.page"
-	PermissionCasesPage        Permission = "cases.page"
-	PermissionAlertsPage       Permission = "alerts.page"
-	PermissionChannelsPage     Permission = "channels.page"
-	PermissionWorkflowsPage    Permission = "workflows.page"
-	PermissionIOPage           Permission = "io.page"
-	PermissionDevicesPage      Permission = "devices.page"
+	PermissionMarkersPage   Permission = "markers.page"
+	PermissionWatchlistPage Permission = "watchlist.page"
+	PermissionCasesPage     Permission = "cases.page"
+	PermissionAlertsPage    Permission = "alerts.page"
+	PermissionChannelsPage  Permission = "channels.page"
+	PermissionWorkflowsPage Permission = "workflows.page"
+	PermissionIOPage        Permission = "io.page"
+	PermissionDevicesPage   Permission = "devices.page"
+	// PermissionFactoriesPage shows the Factories page, in the devices
+	// section. It has no legacy pages.* name.
+	PermissionFactoriesPage    Permission = "factories.page"
 	PermissionSitesPage        Permission = "sites.page"
 	PermissionFloorPlansPage   Permission = "floor-plans.page"
 	PermissionGroupsPage       Permission = "groups.page"
@@ -115,6 +118,7 @@ var pagePermissions = []Permission{
 	PermissionWorkflowsPage,
 	PermissionIOPage,
 	PermissionDevicesPage,
+	PermissionFactoriesPage,
 	PermissionSitesPage,
 	PermissionFloorPlansPage,
 	PermissionGroupsPage,
