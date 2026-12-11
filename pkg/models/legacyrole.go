@@ -206,7 +206,9 @@ var legacyTierPageGrants = map[BaseRole][]legacyPageGrant{
 			PermissionMembersInvite, PermissionMembersUpdate, PermissionMembersRemove, PermissionProjectsManageAccess, PermissionProjectManageAccess,
 		}},
 		{[]string{legacyPageRoles}, []Permission{PermissionRolesRead, PermissionRolesCreate, PermissionRolesUpdate}},
-		{[]string{legacyPageCameras}, []Permission{PermissionDevicesUpdate}},
+		// Factories are new; legacy admins see them where they see their
+		// cameras (Factories page, read only). Managing them stays with owners.
+		{[]string{legacyPageCameras}, []Permission{PermissionDevicesUpdate, PermissionFactoriesRead, PermissionFactoriesPage}},
 		{[]string{legacyPageIOs, legacyPageCameras}, []Permission{PermissionIORead}},
 		{[]string{legacyPageIOs}, []Permission{PermissionIODelete}},
 		{onPages(legacyLivePages, []string{legacyPageIOs}), []Permission{PermissionIOTrigger}},
