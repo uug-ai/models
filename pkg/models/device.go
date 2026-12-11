@@ -208,7 +208,7 @@ type Device struct {
 	Agent    *DeviceAgent    `json:"agent,omitempty" bson:"agent,omitempty"`
 	Metadata *DeviceMetadata `json:"metadata,omitempty" bson:"metadata,omitempty"`
 
-	// Factory is set when a Kerberos Factory runs the agent: configuration
+	// Factory is set when a Factory runs the agent: configuration
 	// edits then go through that Factory. The Factory may live in another
 	// project than the device.
 	Factory *DeviceFactory `json:"factory,omitempty" bson:"factory,omitempty"`
@@ -439,7 +439,7 @@ type DeviceAgent struct {
 	Repository  string `json:"repository" bson:"repository,omitempty"`
 	// Deployment is how the agent runs: "factory", "kubernetes", "docker",
 	// "kios" or "raspberrypi". It replaces the agent's legacy enterprise flag,
-	// which only meant running under Kerberos Factory or Kubernetes.
+	// which only meant running under Factory or Kubernetes.
 	Deployment string `json:"deployment" bson:"deployment,omitempty"`
 
 	Hostname     string   `json:"hostname" bson:"hostname,omitempty"`

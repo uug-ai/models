@@ -14,8 +14,8 @@ import (
 // --------------------------------------------------------------------
 // Data model for factory
 //
-// Factory is a Kerberos Factory that reports to Hub: the service that runs
-// Agents in a cluster. It is not a device: it records nothing, has no media
+// Factory is the service that runs Agents in a cluster, as it reports to
+// Hub. It is not a device: it records nothing, has no media
 // and does not count towards the devices limit, so it has its own
 // collection, "factories". See specs/factories/factory-in-hub.md (monorepo).
 //
