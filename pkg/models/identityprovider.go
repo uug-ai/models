@@ -149,8 +149,53 @@ type IdentityProviderConnection struct {
 	Provisioning IdentityProviderProvisioning `json:"provisioning,omitempty" bson:"provisioning,omitempty"`
 	Enabled      bool                         `json:"enabled" bson:"enabled"`
 	// Scim is the connection's SCIM provisioning, nil while it has none.
-	Scim  *IdentityProviderScim `json:"scim,omitempty" bson:"scim,omitempty"`
-	Audit Audit                 `json:"audit" bson:"audit"`
+	Scim *IdentityProviderScim `json:"scim,omitempty" bson:"scim,omitempty"`
+	// Credentials is the last check of the client ID and secret at the
+	// provider's token endpoint; nil until the first.
+	Credentials *IdentityProviderCredentialsCheck `json:"credentials,omitempty" bson:"credentials,omitempty"`
+	Audit       Audit                             `json:"audit" bson:"audit"`
+}
+
+// IdentityProviderCredentialsResult is what the provider made of the
+// connection's client ID and secret.
+type IdentityProviderCredentialsResult string
+
+const (
+	// CredentialsAccepted: the provider authenticated the client.
+	CredentialsAccepted IdentityProviderCredentialsResult = "accepted"
+	// CredentialsRejected: the provider refused the client ID or secret
+	// (invalid_client, unauthorized_client, or 401 without a code), for
+	// example because the secret expired.
+	CredentialsRejected IdentityProviderCredentialsResult = "rejected"
+	// CredentialsUnknown: the provider could not be reached, or answered in
+	// a way that says nothing about the client.
+	CredentialsUnknown IdentityProviderCredentialsResult = "unknown"
+)
+
+// IdentityProviderCredentialsSource is what produced a credentials check.
+type IdentityProviderCredentialsSource string
+
+const (
+	// CredentialsSourceProbe: Hub exchanged an invalid code with the real
+	// client ID and secret (on save, and about daily); a provider answers
+	// invalid_grant only once it has authenticated the client.
+	CredentialsSourceProbe IdentityProviderCredentialsSource = "probe"
+	// CredentialsSourceSignIn: a sign-in's code exchange (a person's, or an
+	// owner's test).
+	CredentialsSourceSignIn IdentityProviderCredentialsSource = "signIn"
+)
+
+// IdentityProviderCredentialsCheck is one check of a connection's client ID
+// and secret.
+type IdentityProviderCredentialsCheck struct {
+	CheckedAt time.Time                         `json:"checkedAt" bson:"checkedAt"`
+	Result    IdentityProviderCredentialsResult `json:"result" bson:"result"`
+	Source    IdentityProviderCredentialsSource `json:"source" bson:"source"`
+	// Reason is the provider's OAuth error code (invalid_client,
+	// invalid_grant...), or provider_unreachable.
+	Reason string `json:"reason,omitempty" bson:"reason,omitempty"`
+	// Detail is the provider's own description, at most 300 characters.
+	Detail string `json:"detail,omitempty" bson:"detail,omitempty"`
 }
 
 // IdentityProviderScim is a connection's SCIM provisioning (RBAC spec 4.16,
