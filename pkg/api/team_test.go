@@ -79,6 +79,7 @@ func TestIdentityProviderStatusTranslate(t *testing.T) {
 		IdentityProviderNameExists, IdentityProviderSlugRequired,
 		IdentityProviderInUse, IdentityProviderScimTokenCreated, IdentityProviderScimTokenDeleted,
 		IdentityProviderCheckSuccess, IdentityProviderCheckFailed,
+		IdentityProviderTestSignInStarted, IdentityProviderTestSignInFound, IdentityProviderTestSignInNotFound, IdentityProviderTestSignInFailed,
 	}
 	for _, status := range statuses {
 		if got := status.Translate("en"); got == status.String() || got == "" {

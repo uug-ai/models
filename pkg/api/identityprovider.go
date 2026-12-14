@@ -51,6 +51,18 @@ const (
 	// IdentityProviderScimListFailed: what SCIM provisioned could not be
 	// listed.
 	IdentityProviderScimListFailed IdentityProviderStatus = "identity_provider_scim_list_failed"
+	// IdentityProviderTestSignInStarted: a test sign-in is ready to start in
+	// the owner's browser.
+	IdentityProviderTestSignInStarted IdentityProviderStatus = "identity_provider_test_sign_in_started"
+	// IdentityProviderTestSignInFound: the test sign-in was read; its status
+	// says whether it finished.
+	IdentityProviderTestSignInFound IdentityProviderStatus = "identity_provider_test_sign_in_found"
+	// IdentityProviderTestSignInNotFound: no such test sign-in for the
+	// caller and connection, or it expired.
+	IdentityProviderTestSignInNotFound IdentityProviderStatus = "identity_provider_test_sign_in_not_found"
+	// IdentityProviderTestSignInFailed: the test sign-in could not be
+	// started or read.
+	IdentityProviderTestSignInFailed IdentityProviderStatus = "identity_provider_test_sign_in_failed"
 )
 
 // String returns the string representation of the identity provider status.
@@ -64,28 +76,32 @@ func (s IdentityProviderStatus) String() string {
 func (s IdentityProviderStatus) Translate(lang string) string {
 	translations := map[string]map[IdentityProviderStatus]string{
 		"en": {
-			IdentityProviderBindingFailed:    "Identity provider binding failed",
-			IdentityProviderValidationFailed: "Identity provider validation failed",
-			IdentityProviderFound:            "Identity provider found",
-			IdentityProviderNotFound:         "Identity provider not found",
-			IdentityProviderGetAllSuccess:    "Identity providers retrieved successfully",
-			IdentityProviderGetAllFailed:     "Failed to retrieve identity providers",
-			IdentityProviderCreateSuccess:    "Identity provider connected successfully",
-			IdentityProviderCreateFailed:     "Failed to connect the identity provider",
-			IdentityProviderUpdateSuccess:    "Identity provider updated successfully",
-			IdentityProviderUpdateFailed:     "Failed to update the identity provider",
-			IdentityProviderDeleteSuccess:    "Identity provider removed successfully",
-			IdentityProviderDeleteFailed:     "Failed to remove the identity provider",
-			IdentityProviderNameExists:       "An identity provider with this name already exists",
-			IdentityProviderSlugRequired:     "Set the organisation's slug before enabling sign-in",
-			IdentityProviderInUse:            "Teams are synced from this identity provider",
-			IdentityProviderScimTokenCreated: "SCIM token generated",
-			IdentityProviderScimTokenDeleted: "SCIM token removed",
-			IdentityProviderCheckSuccess:     "Identity provider checked",
-			IdentityProviderCheckFailed:      "Failed to check the identity provider",
-			IdentityProviderScimUsersFound:   "Provisioned people retrieved successfully",
-			IdentityProviderScimGroupsFound:  "Provisioned groups retrieved successfully",
-			IdentityProviderScimListFailed:   "Failed to retrieve what SCIM provisioned",
+			IdentityProviderBindingFailed:      "Identity provider binding failed",
+			IdentityProviderValidationFailed:   "Identity provider validation failed",
+			IdentityProviderFound:              "Identity provider found",
+			IdentityProviderNotFound:           "Identity provider not found",
+			IdentityProviderGetAllSuccess:      "Identity providers retrieved successfully",
+			IdentityProviderGetAllFailed:       "Failed to retrieve identity providers",
+			IdentityProviderCreateSuccess:      "Identity provider connected successfully",
+			IdentityProviderCreateFailed:       "Failed to connect the identity provider",
+			IdentityProviderUpdateSuccess:      "Identity provider updated successfully",
+			IdentityProviderUpdateFailed:       "Failed to update the identity provider",
+			IdentityProviderDeleteSuccess:      "Identity provider removed successfully",
+			IdentityProviderDeleteFailed:       "Failed to remove the identity provider",
+			IdentityProviderNameExists:         "An identity provider with this name already exists",
+			IdentityProviderSlugRequired:       "Set the organisation's slug before enabling sign-in",
+			IdentityProviderInUse:              "Teams are synced from this identity provider",
+			IdentityProviderScimTokenCreated:   "SCIM token generated",
+			IdentityProviderScimTokenDeleted:   "SCIM token removed",
+			IdentityProviderCheckSuccess:       "Identity provider checked",
+			IdentityProviderCheckFailed:        "Failed to check the identity provider",
+			IdentityProviderScimUsersFound:     "Provisioned people retrieved successfully",
+			IdentityProviderScimGroupsFound:    "Provisioned groups retrieved successfully",
+			IdentityProviderScimListFailed:     "Failed to retrieve what SCIM provisioned",
+			IdentityProviderTestSignInStarted:  "Test sign-in ready to start",
+			IdentityProviderTestSignInFound:    "Test sign-in retrieved",
+			IdentityProviderTestSignInNotFound: "Test sign-in not found or expired",
+			IdentityProviderTestSignInFailed:   "Failed to run the test sign-in",
 		},
 	}
 
@@ -457,5 +473,135 @@ type ListIdentityProviderScimGroupsSuccessResponse struct {
 	Data ListIdentityProviderScimGroupsResponse `json:"data"`
 }
 type ListIdentityProviderScimGroupsErrorResponse struct {
+	ErrorResponse
+}
+
+// ---------- Request / Response DTOs (test sign-in) ----------
+//
+// A test sign-in runs a connection's real sign-in in the owner's browser,
+// with its client and redirect URI, and reports each step instead of
+// signing anyone in: nothing is linked, created or accepted. It works on a
+// disabled connection too, so an owner can test before enabling it.
+
+// IdentityProviderTestStepKey names one step of a test sign-in.
+type IdentityProviderTestStepKey string
+
+const (
+	// TestStepAuthorization: the provider accepted the client id and the
+	// redirect URI and sent the browser back with a code. A provider that
+	// refuses them often shows its own error page instead of coming back.
+	TestStepAuthorization IdentityProviderTestStepKey = "authorization"
+	// TestStepExchange: the token endpoint exchanged the code, so the client
+	// secret is accepted.
+	TestStepExchange IdentityProviderTestStepKey = "exchange"
+	// TestStepIdToken: the ID token is signed by the provider, for this
+	// client, and carries the sign-in's nonce.
+	TestStepIdToken IdentityProviderTestStepKey = "idToken"
+	// TestStepSubject: the token carries the connection's subject claim.
+	TestStepSubject IdentityProviderTestStepKey = "subject"
+	// TestStepEmail: the token carries the email claim, not marked
+	// unverified.
+	TestStepEmail IdentityProviderTestStepKey = "email"
+	// TestStepGroups: the token carries the groups claim, as ids.
+	TestStepGroups IdentityProviderTestStepKey = "groups"
+	// TestStepScim: the connection's SCIM lists the person under the
+	// subject the sign-in returned (only with SCIM).
+	TestStepScim IdentityProviderTestStepKey = "scim"
+)
+
+// IdentityProviderTestStepStatus is a step's outcome. A warning lets people
+// sign in but leaves something out (groups, SCIM).
+type IdentityProviderTestStepStatus string
+
+const (
+	TestStepPassed  IdentityProviderTestStepStatus = "passed"
+	TestStepWarning IdentityProviderTestStepStatus = "warning"
+	TestStepFailed  IdentityProviderTestStepStatus = "failed"
+)
+
+// IdentityProviderTestStep is one step's outcome. Steps after a failed one
+// that needs it are not run and not listed.
+type IdentityProviderTestStep struct {
+	Key    IdentityProviderTestStepKey    `json:"key"`
+	Status IdentityProviderTestStepStatus `json:"status"`
+	// Reason says why, as a code for clients to translate: for example
+	// invalid_client, claim_missing, not_verified, names, overage,
+	// not_listed or other_external_id. Empty when the step passed plainly.
+	Reason string `json:"reason,omitempty"`
+	// Detail is what the provider or Hub said, as is: an OAuth error
+	// description, or the external id SCIM has for the person.
+	Detail string `json:"detail,omitempty"`
+}
+
+// IdentityProviderTestClaims is what the ID token said, as the connection
+// reads it.
+type IdentityProviderTestClaims struct {
+	// Names lists the claims the token carries, sorted.
+	Names        []string `json:"names"`
+	SubjectClaim string   `json:"subjectClaim"`
+	Subject      string   `json:"subject,omitempty"`
+	EmailClaim   string   `json:"emailClaim"`
+	Email        string   `json:"email,omitempty"`
+	// EmailVerified is the token's email_verified, absent when it has none.
+	EmailVerified *bool  `json:"emailVerified,omitempty"`
+	GroupsClaim   string `json:"groupsClaim"`
+	// Groups are the first groups the token lists (at most 20), and
+	// GroupsCount how many it lists.
+	Groups      []string `json:"groups,omitempty"`
+	GroupsCount int      `json:"groupsCount"`
+}
+
+// IdentityProviderTestSignInState says whether the test finished.
+type IdentityProviderTestSignInState string
+
+const (
+	// TestSignInWaiting: the browser has not come back from the provider.
+	TestSignInWaiting IdentityProviderTestSignInState = "waiting"
+	// TestSignInFinished: the browser came back; Steps say how far it got.
+	TestSignInFinished IdentityProviderTestSignInState = "finished"
+)
+
+// IdentityProviderTestSignIn is a test sign-in as its owner reads it.
+type IdentityProviderTestSignIn struct {
+	State      IdentityProviderTestSignInState `json:"state"`
+	FinishedAt *time.Time                      `json:"finishedAt,omitempty"`
+	// Ok: every step passed or warned, so people can sign in through the
+	// connection as it is configured.
+	Ok     bool                        `json:"ok"`
+	Steps  []IdentityProviderTestStep  `json:"steps"`
+	Claims *IdentityProviderTestClaims `json:"claims,omitempty"`
+}
+
+// CreateIdentityProviderTestSignIn prepares a test sign-in through the
+// connection for the calling owner. Open StartUrl in a browser window: it
+// goes to the provider, comes back to Hub's callback and ends on the
+// frontend's /login/organisation/test page. Then read the result with
+// TestId. It expires with ExpiresAt.
+// @Router /identity-providers/{id}/test-sign-in [post]
+type CreateIdentityProviderTestSignInRequest struct{}
+type CreateIdentityProviderTestSignInResponse struct {
+	StartUrl  string    `json:"startUrl"`
+	TestId    string    `json:"testId"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+type CreateIdentityProviderTestSignInSuccessResponse struct {
+	SuccessResponse
+	Data CreateIdentityProviderTestSignInResponse `json:"data"`
+}
+type CreateIdentityProviderTestSignInErrorResponse struct {
+	ErrorResponse
+}
+
+// GetIdentityProviderTestSignIn reads a test sign-in the caller started.
+// @Router /identity-providers/{id}/test-sign-in/{testId} [get]
+type GetIdentityProviderTestSignInRequest struct{}
+type GetIdentityProviderTestSignInResponse struct {
+	Test IdentityProviderTestSignIn `json:"test"`
+}
+type GetIdentityProviderTestSignInSuccessResponse struct {
+	SuccessResponse
+	Data GetIdentityProviderTestSignInResponse `json:"data"`
+}
+type GetIdentityProviderTestSignInErrorResponse struct {
 	ErrorResponse
 }
