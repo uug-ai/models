@@ -246,6 +246,13 @@ type TaskOverview struct {
 	ExportError         models.ExportErrorCode     `json:"export_error,omitempty" bson:"export_error,omitempty"`
 	ArchiveRequested    bool                       `json:"archive_requested,omitempty" bson:"archive_requested,omitempty"`
 	ArchiveSummary      *models.CaseArchiveSummary `json:"archive_summary,omitempty" bson:"archive_summary,omitempty"`
+
+	// ExportSelectionDirty is models.Task's: the case changed after its
+	// export was made, so the list says the export is out of date. Always
+	// sent, false included: a client that merges list results into the
+	// cases it already holds would otherwise keep an old true after the
+	// export is rebuilt.
+	ExportSelectionDirty bool `json:"export_selection_dirty" bson:"export_selection_dirty,omitempty"`
 }
 
 type GetTasksOverviewResponse struct {
