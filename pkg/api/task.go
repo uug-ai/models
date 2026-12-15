@@ -434,6 +434,12 @@ type EditTaskRequest struct {
 	AssigneesProfile *[]string   `json:"assignees_profile,omitempty" bson:"assignees_profile,omitempty"`
 	NotifyAssignees  *bool       `json:"notify_assignees,omitempty" bson:"notify_assignees,omitempty"`
 	IsPrivate        *bool       `json:"is_private,omitempty" bson:"is_private,omitempty"`
+	// ExpiresAt replaces the case's expiry (unix seconds); RemoveExpiry
+	// removes it, so the case is kept until someone sets one again. They
+	// cannot be sent together. Cleanup deletes the case and its files once
+	// the expiry has passed.
+	ExpiresAt    *int64 `json:"expires_at,omitempty" bson:"expires_at,omitempty"`
+	RemoveExpiry *bool  `json:"remove_expiry,omitempty" bson:"remove_expiry,omitempty"`
 }
 
 // SetTaskReporterRequest hands a case to another member of the
