@@ -204,6 +204,20 @@ type Task struct {
 	// next to the export status badge.
 	ExportSelectionDirty bool `json:"export_selection_dirty" bson:"export_selection_dirty,omitempty"`
 
+	// ExportSnapshot is what the last export was requested with, when it
+	// was started from a selection (the export modal): hub-api writes it
+	// with the request, hub-pipeline-export bundles exactly that and
+	// leaves it on the task. Nil for an export started without a
+	// selection. Internal: never sent to clients, who get ExportChanges.
+	ExportSnapshot *TaskExportSnapshot `json:"-" bson:"export_snapshot,omitempty"`
+
+	// ExportChanges is computed by hub-api when it returns the case (NOT
+	// persisted): what changed since the last export, measured against
+	// ExportSnapshot. Set only while the export is marked out of date
+	// (ExportSelectionDirty) and the last export has a snapshot; nil
+	// otherwise, and the client falls back to ExportSelectionDirty alone.
+	ExportChanges *TaskExportChanges `json:"export_changes,omitempty" bson:"-"`
+
 	// Number of source case_media rows attached to this task. Mirrors
 	// case_media documents where role == "source" and task_id matches.
 	MediaCount int `json:"media_count" bson:"media_count,omitempty"`
