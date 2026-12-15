@@ -38,7 +38,17 @@ const (
 	IdentityProviderConnectionProvisioning = "provisioning"
 	IdentityProviderConnectionEnabled = "enabled"
 	IdentityProviderConnectionScim = "scim"
+	IdentityProviderConnectionCredentials = "credentials"
 	IdentityProviderConnectionAudit = "audit"
+)
+
+// IdentityProviderCredentialsCheck property field names (BSON)
+const (
+	IdentityProviderCredentialsCheckCheckedAt = "checkedAt"
+	IdentityProviderCredentialsCheckResult = "result"
+	IdentityProviderCredentialsCheckSource = "source"
+	IdentityProviderCredentialsCheckReason = "reason"
+	IdentityProviderCredentialsCheckDetail = "detail"
 )
 
 // IdentityProviderScim property field names (BSON)
@@ -47,4 +57,14 @@ const (
 	IdentityProviderScimCreatedAt = "createdAt"
 	IdentityProviderScimCreatedBy = "createdBy"
 	IdentityProviderScimLastUsedAt = "lastUsedAt"
+	IdentityProviderScimSubjectMismatch = "subjectMismatch"
+)
+
+// IdentityProviderScimSubjectMismatch property field names (BSON)
+const (
+	IdentityProviderScimSubjectMismatchAt = "at"
+	IdentityProviderScimSubjectMismatchEmail = "email"
+	IdentityProviderScimSubjectMismatchSubjectClaim = "subjectClaim"
+	IdentityProviderScimSubjectMismatchSubject = "subject"
+	IdentityProviderScimSubjectMismatchExternalId = "externalId"
 )

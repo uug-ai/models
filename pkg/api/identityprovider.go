@@ -319,24 +319,34 @@ type IdentityProviderIssuerCheck struct {
 	Hint string `json:"hint,omitempty"`
 }
 
-// CheckIdentityProviderIssuer checks an issuer the way sign-in uses it,
-// before or after it is saved, without storing anything: it fetches the
-// discovery document, compares its issuer and fetches the signing keys.
+// CheckIdentityProviderIssuer checks a connection the way sign-in uses it,
+// before or after it is saved, when the owner asks: it fetches the discovery
+// document, compares its issuer and fetches the signing keys, then, with a
+// client ID and secret, asks the token endpoint whether it accepts them.
 // @Router /identity-providers/check [post]
 type CheckIdentityProviderIssuerRequest struct {
 	Issuer string `json:"issuer"`
+	// ClientId and ClientSecret are the form's; with neither, only the
+	// issuer is checked.
+	ClientId     string `json:"clientId,omitempty"`
+	ClientSecret string `json:"clientSecret,omitempty"`
+	// ConnectionId names the saved connection being edited: an empty
+	// ClientSecret then means its stored secret.
+	ConnectionId string `json:"connectionId,omitempty"`
 }
 type CheckIdentityProviderIssuerResponse struct {
 	Issuer string `json:"issuer"`
 	// DiscoveryUrl is the address sign-in fetches first.
 	DiscoveryUrl string `json:"discoveryUrl"`
-	// Ok: every step passed, so sign-in can reach the provider with this
-	// issuer. The client id, secret and redirect URI are checked only by a
-	// sign-in.
+	// Ok: every issuer step passed, so sign-in can reach the provider with
+	// this issuer. The redirect URI is checked only by a sign-in.
 	Ok     bool                          `json:"ok"`
 	Checks []IdentityProviderIssuerCheck `json:"checks"`
 	// AuthorizationEndpoint is where sign-in sends the browser, once found.
 	AuthorizationEndpoint string `json:"authorizationEndpoint,omitempty"`
+	// Credentials is what the token endpoint made of the client ID and
+	// secret: nil when the request had none, or the issuer steps failed.
+	Credentials *models.IdentityProviderCredentialsCheck `json:"credentials,omitempty"`
 }
 type CheckIdentityProviderIssuerSuccessResponse struct {
 	SuccessResponse

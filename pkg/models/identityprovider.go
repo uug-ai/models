@@ -176,8 +176,8 @@ const (
 type IdentityProviderCredentialsSource string
 
 const (
-	// CredentialsSourceProbe: Hub exchanged an invalid code with the real
-	// client ID and secret (on save, and about daily); a provider answers
+	// CredentialsSourceProbe: an owner's connection check exchanged an
+	// invalid code with the real client ID and secret; a provider answers
 	// invalid_grant only once it has authenticated the client.
 	CredentialsSourceProbe IdentityProviderCredentialsSource = "probe"
 	// CredentialsSourceSignIn: a sign-in's code exchange (a person's, or an
