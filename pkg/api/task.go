@@ -253,6 +253,11 @@ type TaskOverview struct {
 	// cases it already holds would otherwise keep an old true after the
 	// export is rebuilt.
 	ExportSelectionDirty bool `json:"export_selection_dirty" bson:"export_selection_dirty,omitempty"`
+
+	// ExportChanges is models.Task's, counts only (no Items): what changed
+	// since the last export, so the list can say it and tell whether a
+	// new export would differ.
+	ExportChanges *models.TaskExportChanges `json:"export_changes,omitempty" bson:"-"`
 }
 
 type GetTasksOverviewResponse struct {

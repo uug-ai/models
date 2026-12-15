@@ -122,6 +122,7 @@ const (
 	TaskExportPendingForwards = "export_pending_forwards"
 	TaskExportUpdatedAt = "export_updated_at"
 	TaskExportSelectionDirty = "export_selection_dirty"
+	TaskExportSnapshot = "export_snapshot"
 	TaskMediaCount = "media_count"
 	TaskArchiveRequested = "archive_requested"
 	TaskArchiveRequestedAt = "archive_requested_at"
