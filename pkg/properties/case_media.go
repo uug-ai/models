@@ -50,6 +50,8 @@ const (
 	CaseMediaArchivePendingSince = "archive_pending_since"
 	CaseMediaArchiveSentAt = "archive_sent_at"
 	CaseMediaArchiveForwardRequestedAt = "archive_forward_requested_at"
+	CaseMediaArchivedFromFile = "archived_from_file"
+	CaseMediaArchivedFromProvider = "archived_from_provider"
 	CaseMediaCreatedAt = "created_at"
 	CaseMediaCreatedBy = "created_by"
 	CaseMediaUpdatedAt = "updated_at"
