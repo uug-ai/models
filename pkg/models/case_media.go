@@ -201,6 +201,16 @@ type CaseMedia struct {
 	ArchiveSentAt             int64  `json:"archiveSentAt,omitempty" bson:"archive_sent_at,omitempty"`
 	ArchiveForwardRequestedAt int64  `json:"archiveForwardRequestedAt,omitempty" bson:"archive_forward_requested_at,omitempty"`
 
+	// ArchivedFromFile and ArchivedFromProvider are where a Role = "edit"
+	// row's file was before the archive loop copied it into the case
+	// folder and rewrote File/Provider to the copy. That earlier copy is
+	// no longer played; it stays as a fallback until the edit is deleted,
+	// which deletes it too. Set once, by the first copy; empty on sources
+	// (their earlier files are recordings, not the case's) and on edits
+	// archived before the field.
+	ArchivedFromFile     string `json:"archivedFromFile,omitempty" bson:"archived_from_file,omitempty"`
+	ArchivedFromProvider string `json:"archivedFromProvider,omitempty" bson:"archived_from_provider,omitempty"`
+
 	CreatedAt int64  `json:"createdAt,omitempty" bson:"created_at,omitempty"`
 	CreatedBy string `json:"createdBy,omitempty" bson:"created_by,omitempty"`
 	UpdatedAt int64  `json:"updatedAt,omitempty" bson:"updated_at,omitempty"`
