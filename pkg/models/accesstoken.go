@@ -46,6 +46,14 @@ var accessTokenScopes = []AccessTokenScope{
 	PermissionChannelsCreate,
 	PermissionChannelsUpdate,
 	PermissionChannelsDelete,
+	PermissionSitesRead,
+	PermissionSitesCreate,
+	PermissionSitesUpdate,
+	PermissionSitesDelete,
+	PermissionGroupsRead,
+	PermissionGroupsCreate,
+	PermissionGroupsUpdate,
+	PermissionGroupsDelete,
 }
 
 var accessTokenScopeSet = func() map[AccessTokenScope]struct{} {

@@ -197,6 +197,23 @@ func TestAccessTokenScopesAreProjectCatalogPermissions(t *testing.T) {
 	}
 }
 
+// Sites and groups are grantable: hub-api checks their scopes on every site
+// and group route, and the operator provisions them with an access token.
+func TestAccessTokenScopesIncludeSitesAndGroups(t *testing.T) {
+	want := []AccessTokenScope{
+		PermissionSitesRead, PermissionSitesCreate, PermissionSitesUpdate, PermissionSitesDelete,
+		PermissionGroupsRead, PermissionGroupsCreate, PermissionGroupsUpdate, PermissionGroupsDelete,
+	}
+	if err := ValidateAccessTokenScopes(want); err != nil {
+		t.Fatalf("ValidateAccessTokenScopes(sites and groups) error = %v", err)
+	}
+	for _, scope := range []AccessTokenScope{PermissionSitesPage, PermissionGroupsPage} {
+		if err := ValidateAccessTokenScopes([]AccessTokenScope{scope}); !errors.Is(err, ErrAccessTokenScopeNotGrantable) {
+			t.Fatalf("ValidateAccessTokenScopes(%q) error = %v, want ErrAccessTokenScopeNotGrantable", scope, err)
+		}
+	}
+}
+
 func TestAccessTokenScopesReturnCopy(t *testing.T) {
 	scopes := AccessTokenScopes()
 	want := scopes[0]
@@ -357,7 +374,6 @@ func TestAccessTokenScopesExcludeUnenforcedPermissions(t *testing.T) {
 	scopes := AccessTokenScopes()
 	for _, permission := range slices.Concat(
 		DevicePermissions(),
-		SitePermissions(),
 		AlertPermissions(),
 		ProjectPermissions(),
 		[]Permission{PermissionMediaForward},
