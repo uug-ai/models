@@ -34,6 +34,19 @@ const (
 	// MemberCasesToInvalid: casesTo, who takes over the cases of a member
 	// being removed, is not another active member of the organisation.
 	MemberCasesToInvalid MemberStatus = "member_cases_to_invalid"
+	MemberSuspendSuccess MemberStatus = "member_suspend_success"
+	MemberSuspendFailed  MemberStatus = "member_suspend_failed"
+	MemberResumeSuccess  MemberStatus = "member_resume_success"
+	MemberResumeFailed   MemberStatus = "member_resume_failed"
+	// MemberNotActive: only an active membership is suspended (a pending,
+	// suspended or revoked one is not).
+	MemberNotActive MemberStatus = "member_not_active"
+	// MemberNotSuspended: only a suspended membership is resumed.
+	MemberNotSuspended MemberStatus = "member_not_suspended"
+	// MemberSuspendedByProvider: the organisation's identity provider
+	// deactivated the person (SCIM active false); reactivate them there.
+	// Resume lifts only a suspension made in Hub.
+	MemberSuspendedByProvider MemberStatus = "member_suspended_by_provider"
 )
 
 // String returns the string representation of the member status.
@@ -47,20 +60,27 @@ func (s MemberStatus) String() string {
 func (s MemberStatus) Translate(lang string) string {
 	translations := map[string]map[MemberStatus]string{
 		"en": {
-			MemberBindingFailed:    "Member binding failed",
-			MemberValidationFailed: "Member validation failed",
-			MemberFound:            "Member found",
-			MemberNotFound:         "Member not found",
-			MemberGetAllSuccess:    "Members retrieved successfully",
-			MemberGetAllFailed:     "Failed to retrieve members",
-			MemberRemoveSuccess:    "Member removed successfully",
-			MemberRemoveFailed:     "Failed to remove member",
-			MemberSelf:             "You cannot remove yourself",
-			MemberOwnerOnly:        "Only an owner can remove this member",
-			MemberLastOwner:        "An organisation needs at least one owner",
-			MemberPrimaryOwner:     "The primary owner cannot be removed",
-			MemberLegacyMode:       "Members of this organisation are still managed as legacy accounts",
-			MemberCasesToInvalid:   "The cases can only go to another active member",
+			MemberBindingFailed:       "Member binding failed",
+			MemberValidationFailed:    "Member validation failed",
+			MemberFound:               "Member found",
+			MemberNotFound:            "Member not found",
+			MemberGetAllSuccess:       "Members retrieved successfully",
+			MemberGetAllFailed:        "Failed to retrieve members",
+			MemberRemoveSuccess:       "Member removed successfully",
+			MemberRemoveFailed:        "Failed to remove member",
+			MemberSelf:                "You cannot remove or suspend yourself",
+			MemberOwnerOnly:           "Only an owner can remove or suspend this member",
+			MemberLastOwner:           "An organisation needs at least one owner",
+			MemberPrimaryOwner:        "The primary owner cannot be removed or suspended",
+			MemberLegacyMode:          "Members of this organisation are still managed as legacy accounts",
+			MemberCasesToInvalid:      "The cases can only go to another active member",
+			MemberSuspendSuccess:      "Member suspended successfully",
+			MemberSuspendFailed:       "Failed to suspend member",
+			MemberResumeSuccess:       "Member resumed successfully",
+			MemberResumeFailed:        "Failed to resume member",
+			MemberNotActive:           "Only an active member can be suspended",
+			MemberNotSuspended:        "Only a suspended member can be resumed",
+			MemberSuspendedByProvider: "The identity provider deactivated this person; reactivate them there",
 		},
 	}
 
@@ -84,7 +104,8 @@ func (s MemberStatus) Translate(lang string) string {
 // in rbac mode (otherwise member_legacy_mode); legacy organisations keep
 // their accounts on /user/accounts.
 //
-// Reading needs members.read; removing needs members.remove. What a member
+// Reading needs members.read; suspending and resuming need members.update;
+// removing needs members.remove. What a member
 // may do is read through the role assignment endpoints (principal user,
 // includeTeams), and invitations through the invitation endpoints.
 
@@ -141,9 +162,13 @@ type GetMemberErrorResponse struct {
 	ErrorResponse
 }
 
-// RemoveMember removes a member from the organisation: the membership is
-// revoked, their own role assignments are deleted and they leave the
-// organisation's Hub-managed teams. The account itself is kept; without
+// RemoveMember removes a member from the organisation: their own role
+// assignments are deleted and they leave the organisation's Hub-managed
+// teams. The membership is deleted, except for a member an identity
+// provider manages (the membership came from one, or the person is linked
+// to one of the organisation's connections): theirs stays, revoked, so
+// neither the provider's SCIM nor a sign-in through it brings them back.
+// An invitation from a member in Hub does. The account itself is kept; without
 // another organisation it starts at onboarding on its next sign-in. Nobody
 // removes themselves, only owners remove an owner (or a member holding an
 // owner-only permission), and the last and the primary owner stay.
@@ -164,6 +189,9 @@ type RemoveMemberResponse struct {
 	// HandedOverCases is how many cases changed reporter, to CasesTo.
 	HandedOverCases int64  `json:"handedOverCases"`
 	CasesTo         string `json:"casesTo,omitempty"`
+	// Revoked says the membership was kept, revoked, because an identity
+	// provider manages the member; otherwise it was deleted.
+	Revoked bool `json:"revoked"`
 }
 type RemoveMemberSuccessResponse struct {
 	SuccessResponse
@@ -192,5 +220,43 @@ type GetMemberCasesSuccessResponse struct {
 	Data GetMemberCasesResponse `json:"data"`
 }
 type GetMemberCasesErrorResponse struct {
+	ErrorResponse
+}
+
+// SuspendMember suspends an active member: the membership stays, granting
+// nothing, until a member in Hub resumes it. Every session and access token
+// of the member loses access to the organisation at its next request, and
+// sign-in through the organisation's identity providers is refused. Neither
+// the providers' SCIM nor their sign-ins lift it. The rules of removal
+// apply: nobody suspends themselves, only owners suspend an owner (or a
+// member holding an owner-only permission), and the last and the primary
+// owner stay. Needs members.update.
+// @Router /members/{userId}/suspend [post]
+type SuspendMemberRequest struct{}
+type SuspendMemberResponse struct {
+	Membership models.OrganisationUser `json:"membership"`
+}
+type SuspendMemberSuccessResponse struct {
+	SuccessResponse
+	Data SuspendMemberResponse `json:"data"`
+}
+type SuspendMemberErrorResponse struct {
+	ErrorResponse
+}
+
+// ResumeMember lifts a suspension made in Hub. A suspension the
+// organisation's identity provider made (SCIM active false) is refused with
+// member_suspended_by_provider: the provider lifts it. Needs members.update,
+// with the rules of SuspendMember.
+// @Router /members/{userId}/resume [post]
+type ResumeMemberRequest struct{}
+type ResumeMemberResponse struct {
+	Membership models.OrganisationUser `json:"membership"`
+}
+type ResumeMemberSuccessResponse struct {
+	SuccessResponse
+	Data ResumeMemberResponse `json:"data"`
+}
+type ResumeMemberErrorResponse struct {
 	ErrorResponse
 }

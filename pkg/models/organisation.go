@@ -70,6 +70,11 @@ type Organisation struct {
 	OwnerId  primitive.ObjectID   `json:"ownerId" bson:"ownerId,omitempty"`
 	Settings OrganisationSettings `json:"settings" bson:"settings"`
 	IsActive bool                 `json:"isActive" bson:"isActive"`
+	// IdentityProviderSignInRequired is the organisation's sign-in policy:
+	// set, a member linked to one of its identity provider connections
+	// works in it only in a session started through one of them; owners are
+	// exempt (RBAC spec 4.16).
+	IdentityProviderSignInRequired bool `json:"identityProviderSignInRequired,omitempty" bson:"identityProviderSignInRequired,omitempty"`
 	// AuthorizationMode says which data decides access in this organisation:
 	// legacy (unset), shadow or rbac. Read it with EffectiveAuthorizationMode.
 	AuthorizationMode AuthorizationMode `json:"authorizationMode,omitempty" bson:"authorizationMode,omitempty"`
