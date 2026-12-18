@@ -29,7 +29,42 @@ const (
 	// TelemetryMembersRecording and TelemetryMembersSilent. Recorded by
 	// hub-monitor-device on every device scan, from devices.latestMediaTimestamp.
 	TelemetryMetricDevicesRecording = "devices.recording"
+
+	// TelemetryMetricRecordingsUploadCount counts the recordings an owner's
+	// cameras uploaded in the hour: Value is the number of recordings. It is
+	// counted per stored recording ($inc), not sampled, and has no Total or
+	// Members. Recorded by hub-pipeline-sequence.
+	TelemetryMetricRecordingsUploadCount = "recordings.uploadCount"
+
+	// TelemetryMetricRecordingsUploadSize sums the size in bytes of the
+	// recordings an owner's cameras uploaded in the hour, counted like
+	// TelemetryMetricRecordingsUploadCount.
+	TelemetryMetricRecordingsUploadSize = "recordings.uploadSize"
+
+	// Case metrics are hourly snapshots per organisation and project of the
+	// cases (tasks) by status: Value is the number of cases with that status
+	// at the sample. Recorded by hub-monitor-device; no Total or Members.
+	//
+	// TelemetryMetricCasesOpen counts cases with status "open".
+	TelemetryMetricCasesOpen = "cases.open"
+	// TelemetryMetricCasesClosed counts cases with status "approved", shown
+	// as closed.
+	TelemetryMetricCasesClosed = "cases.closed"
+	// TelemetryMetricCasesRejected counts cases with status "rejected".
+	TelemetryMetricCasesRejected = "cases.rejected"
+	// TelemetryMetricCasesCreated counts the cases created in the hour (by
+	// creation_date), whatever their status now.
+	TelemetryMetricCasesCreated = "cases.created"
+
+	// TelemetryMetricDevicesAdded counts the devices added in the hour per
+	// organisation and project, by audit.createdAt (set when the device is
+	// provisioned by its first heartbeat). Recorded by hub-monitor-device;
+	// Members, keyed TelemetryMembersAdded, lists the added device keys.
+	TelemetryMetricDevicesAdded = "devices.added"
 )
+
+// TelemetryMembersAdded lists the device keys of TelemetryMetricDevicesAdded.
+const TelemetryMembersAdded = "added"
 
 // Telemetry member lists of TelemetryMetricDevicesOnline. Online and offline
 // split all cameras; idle is the subset of online cameras whose agent reports
