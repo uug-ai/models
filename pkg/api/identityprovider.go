@@ -63,6 +63,12 @@ const (
 	// IdentityProviderTestSignInFailed: the test sign-in could not be
 	// started or read.
 	IdentityProviderTestSignInFailed IdentityProviderStatus = "identity_provider_test_sign_in_failed"
+	// IdentityProviderPolicyUpdated: the organisation's sign-in policy was
+	// saved.
+	IdentityProviderPolicyUpdated IdentityProviderStatus = "identity_provider_policy_updated"
+	// IdentityProviderPolicyNoConnection: requiring sign-in through the
+	// identity provider needs an enabled connection.
+	IdentityProviderPolicyNoConnection IdentityProviderStatus = "identity_provider_policy_no_connection"
 )
 
 // String returns the string representation of the identity provider status.
@@ -102,6 +108,8 @@ func (s IdentityProviderStatus) Translate(lang string) string {
 			IdentityProviderTestSignInFound:    "Test sign-in retrieved",
 			IdentityProviderTestSignInNotFound: "Test sign-in not found or expired",
 			IdentityProviderTestSignInFailed:   "Failed to run the test sign-in",
+			IdentityProviderPolicyUpdated:      "Sign-in policy saved",
+			IdentityProviderPolicyNoConnection: "Requiring sign-in through the identity provider needs an enabled connection",
 		},
 	}
 
@@ -185,6 +193,9 @@ type GetIdentityProviderConnectionsResponse struct {
 	// connection. Without it, a person with no account can join only
 	// through an invitation, a verified domain or provisioning account.
 	EmailProofAvailable bool `json:"emailProofAvailable"`
+	// SignInRequired is the organisation's sign-in policy
+	// (Organisation.IdentityProviderSignInRequired).
+	SignInRequired bool `json:"signInRequired"`
 }
 type GetIdentityProviderConnectionsSuccessResponse struct {
 	SuccessResponse
@@ -613,5 +624,29 @@ type GetIdentityProviderTestSignInSuccessResponse struct {
 	Data GetIdentityProviderTestSignInResponse `json:"data"`
 }
 type GetIdentityProviderTestSignInErrorResponse struct {
+	ErrorResponse
+}
+
+// UpdateIdentityProviderPolicy sets the organisation's sign-in policy. With
+// SignInRequired, a member linked to one of the organisation's connections
+// works in the organisation only in a session started through one of them:
+// their password or passkey session, and their access tokens, are refused
+// there with error_code ORGANISATION_SIGN_IN_REQUIRED (other organisations
+// and their own account are not affected). Owners are exempt, as the way in
+// when the provider fails. Requiring it needs an enabled connection
+// (identity_provider_policy_no_connection). Owner-only
+// (organisation.manageIdentityProvider).
+// @Router /identity-providers/policy [put]
+type UpdateIdentityProviderPolicyRequest struct {
+	SignInRequired bool `json:"signInRequired"`
+}
+type UpdateIdentityProviderPolicyResponse struct {
+	SignInRequired bool `json:"signInRequired"`
+}
+type UpdateIdentityProviderPolicySuccessResponse struct {
+	SuccessResponse
+	Data UpdateIdentityProviderPolicyResponse `json:"data"`
+}
+type UpdateIdentityProviderPolicyErrorResponse struct {
 	ErrorResponse
 }

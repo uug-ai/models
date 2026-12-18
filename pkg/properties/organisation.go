@@ -56,6 +56,7 @@ const (
 	OrganisationOwnerId = "ownerId"
 	OrganisationSettings = "settings"
 	OrganisationIsActive = "isActive"
+	OrganisationIdentityProviderSignInRequired = "identityProviderSignInRequired"
 	OrganisationAuthorizationMode = "authorizationMode"
 	OrganisationDeactivation = "deactivation"
 	OrganisationSubscriptionMode = "subscriptionMode"
