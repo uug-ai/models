@@ -55,7 +55,16 @@ const (
 	// TelemetryMetricCasesCreated counts the cases created in the hour (by
 	// creation_date), whatever their status now.
 	TelemetryMetricCasesCreated = "cases.created"
+
+	// TelemetryMetricDevicesAdded counts the devices added in the hour per
+	// organisation and project, by audit.createdAt (set when the device is
+	// provisioned by its first heartbeat). Recorded by hub-monitor-device;
+	// Members, keyed TelemetryMembersAdded, lists the added device keys.
+	TelemetryMetricDevicesAdded = "devices.added"
 )
+
+// TelemetryMembersAdded lists the device keys of TelemetryMetricDevicesAdded.
+const TelemetryMembersAdded = "added"
 
 // Telemetry member lists of TelemetryMetricDevicesOnline. Online and offline
 // split all cameras; idle is the subset of online cameras whose agent reports
