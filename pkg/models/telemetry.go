@@ -22,12 +22,29 @@ const (
 	// count only the cameras a restricted user may see. Recorded by
 	// hub-monitor-device on every device scan.
 	TelemetryMetricDevicesOnline = "devices.online"
+
+	// TelemetryMetricDevicesRecording counts a device owner's cameras that
+	// uploaded a recording in the hour before the sample: Value is those
+	// cameras, Total all cameras, and Members lists their keys under
+	// TelemetryMembersRecording and TelemetryMembersSilent. Recorded by
+	// hub-monitor-device on every device scan, from devices.latestMediaTimestamp.
+	TelemetryMetricDevicesRecording = "devices.recording"
 )
 
-// Telemetry member lists of TelemetryMetricDevicesOnline.
+// Telemetry member lists of TelemetryMetricDevicesOnline. Online and offline
+// split all cameras; idle is the subset of online cameras whose agent reports
+// but whose camera it cannot reach.
 const (
 	TelemetryMembersOnline  = "online"
 	TelemetryMembersOffline = "offline"
+	TelemetryMembersIdle    = "idle"
+)
+
+// Telemetry member lists of TelemetryMetricDevicesRecording. Recording and
+// silent split all cameras.
+const (
+	TelemetryMembersRecording = "recording"
+	TelemetryMembersSilent    = "silent"
 )
 
 // Telemetry is one sample of a metric over time: the value of one metric for
