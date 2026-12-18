@@ -40,6 +40,18 @@ const (
 	// recordings an owner's cameras uploaded in the hour, counted like
 	// TelemetryMetricRecordingsUploadCount.
 	TelemetryMetricRecordingsUploadSize = "recordings.uploadSize"
+
+	// Case metrics are hourly snapshots per organisation and project of the
+	// cases (tasks) by status: Value is the number of cases with that status
+	// at the sample. Recorded by hub-monitor-device; no Total or Members.
+	//
+	// TelemetryMetricCasesOpen counts cases with status "open".
+	TelemetryMetricCasesOpen = "cases.open"
+	// TelemetryMetricCasesClosed counts cases with status "approved", shown
+	// as closed.
+	TelemetryMetricCasesClosed = "cases.closed"
+	// TelemetryMetricCasesRejected counts cases with status "rejected".
+	TelemetryMetricCasesRejected = "cases.rejected"
 )
 
 // Telemetry member lists of TelemetryMetricDevicesOnline. Online and offline
