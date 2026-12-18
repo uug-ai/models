@@ -45,6 +45,17 @@ const (
 	// TeamMemberOwnerOnly: the team is assigned a role holding an owner-only
 	// permission, so only an owner changes its members (spec 4.5).
 	TeamMemberOwnerOnly TeamStatus = "team_member_owner_only"
+
+	TeamLinkSuccess   TeamStatus = "team_link_success"
+	TeamLinkFailed    TeamStatus = "team_link_failed"
+	TeamUnlinkSuccess TeamStatus = "team_unlink_success"
+	TeamUnlinkFailed  TeamStatus = "team_unlink_failed"
+	// TeamAlreadySynced: the team already mirrors another identity provider
+	// group; unlink it first.
+	TeamAlreadySynced TeamStatus = "team_already_synced"
+	// TeamNotSynced: the team is a manual team, so there is nothing to
+	// unlink.
+	TeamNotSynced TeamStatus = "team_not_synced"
 )
 
 // String returns the string representation of the team status.
@@ -84,6 +95,12 @@ func (s TeamStatus) Translate(lang string) string {
 			TeamMembersManagedByProvider: "This team's members are managed by your identity provider",
 			TeamMemberSelf:               "You cannot change your own team membership",
 			TeamMemberOwnerOnly:          "Only an owner can change the members of this team",
+			TeamLinkSuccess:              "Team linked to the identity provider group",
+			TeamLinkFailed:               "Failed to link the team to the identity provider group",
+			TeamUnlinkSuccess:            "Team unlinked from its identity provider group",
+			TeamUnlinkFailed:             "Failed to unlink the team from its identity provider group",
+			TeamAlreadySynced:            "This team is already linked to another identity provider group",
+			TeamNotSynced:                "This team is not linked to an identity provider group",
 		},
 	}
 
@@ -273,5 +290,66 @@ type RemoveTeamMemberSuccessResponse struct {
 	Data RemoveTeamMemberResponse `json:"data"`
 }
 type RemoveTeamMemberErrorResponse struct {
+	ErrorResponse
+}
+
+// LinkTeam turns a manual team into one mirroring an identity provider group.
+// The team keeps its id, name and role assignments; its members become the
+// group's people: those not in the group are removed, the others are added,
+// and from then on only the provider's sync changes them. With Preview the
+// call checks everything the link would check and reports the change without
+// making it.
+//
+// Linking replaces who holds the team's access, so it needs teams.update and
+// organisation.manageIdentityProvider, and is bounded like changing members
+// (models.Access.CanChangeTeamMembers) for everyone added or removed. A team
+// already linked to the same group is linked again: its members are brought
+// back in line with the group. A team linked to another group is refused
+// (TeamAlreadySynced).
+// @Router /teams/{id}/link [post]
+type LinkTeamRequest struct {
+	// IdentityProvider names the connection and the group's key: its
+	// external id, or its display name when the provider sends none.
+	IdentityProvider models.TeamIdentityProvider `json:"identityProvider"`
+	Preview          bool                        `json:"preview,omitempty"`
+}
+type LinkTeamResponse struct {
+	// Team is the linked team; on a preview, the team as it would be.
+	Team models.Team `json:"team"`
+	// Added are the group's people who are not in the team yet.
+	Added []UserIdentity `json:"added"`
+	// Removed are the team's members who are not in the group: linking
+	// takes the team's access from them.
+	Removed []UserIdentity `json:"removed"`
+	// Kept are the members who are in the group too.
+	Kept []UserIdentity `json:"kept"`
+	// GroupKnown says whether the connection's SCIM sync has sent the group.
+	// When false nobody is added: the team fills as people sign in, or once
+	// the provider sends the group.
+	GroupKnown bool `json:"groupKnown"`
+	Preview    bool `json:"preview"`
+}
+type LinkTeamSuccessResponse struct {
+	SuccessResponse
+	Data LinkTeamResponse `json:"data"`
+}
+type LinkTeamErrorResponse struct {
+	ErrorResponse
+}
+
+// UnlinkTeam turns a team mirroring an identity provider group back into a
+// manual team. Its members stay, now managed in Hub; the provider's sync no
+// longer changes them. Needs teams.update and
+// organisation.manageIdentityProvider.
+// @Router /teams/{id}/unlink [post]
+type UnlinkTeamRequest struct{}
+type UnlinkTeamResponse struct {
+	Team models.Team `json:"team"`
+}
+type UnlinkTeamSuccessResponse struct {
+	SuccessResponse
+	Data UnlinkTeamResponse `json:"data"`
+}
+type UnlinkTeamErrorResponse struct {
 	ErrorResponse
 }

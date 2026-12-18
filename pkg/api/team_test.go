@@ -16,6 +16,7 @@ var teamStatuses = []TeamStatus{
 	TeamMembersGetSuccess, TeamMembersGetFailed, TeamMembersAddSuccess, TeamMembersAddFailed,
 	TeamMemberRemoveSuccess, TeamMemberRemoveFailed, TeamMemberNotFound,
 	TeamMemberNotInOrganisation, TeamMembersManagedByProvider, TeamMemberSelf, TeamMemberOwnerOnly,
+	TeamLinkSuccess, TeamLinkFailed, TeamUnlinkSuccess, TeamUnlinkFailed, TeamAlreadySynced, TeamNotSynced,
 }
 
 func TestTeamStatusTranslate(t *testing.T) {

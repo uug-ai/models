@@ -69,8 +69,10 @@ type TeamIdentityProvider struct {
 //
 // Members are stored as TeamMember documents, one per member, not on the team.
 // Within an organisation, team names are unique ignoring case, and there is at
-// most one team per identity provider group. Source and IdentityProvider are
-// fixed at creation (TeamPatch never changes them).
+// most one team per identity provider group. TeamPatch never changes Source
+// or IdentityProvider: linking a manual team to a group, or unlinking a synced
+// one, is its own operation (api.LinkTeamRequest, api.UnlinkTeamRequest), so
+// the team keeps its id and role assignments.
 type Team struct {
 	Id               primitive.ObjectID    `json:"id" bson:"_id,omitempty"`
 	OrganisationId   primitive.ObjectID    `json:"organisationId" bson:"organisationId,omitempty"`
@@ -122,8 +124,8 @@ func (t Team) ManagesMembersInHub() bool {
 }
 
 // TeamPatch is a partial update of a team: only the fields that are set
-// change. A team's source and identity provider group never change; linking
-// another group means creating another team.
+// change. It never changes a team's source or identity provider group: see
+// api.LinkTeamRequest and api.UnlinkTeamRequest.
 type TeamPatch struct {
 	Name        *string `json:"name,omitempty"`
 	Description *string `json:"description,omitempty"`
