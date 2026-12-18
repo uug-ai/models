@@ -29,6 +29,17 @@ const (
 	// TelemetryMembersRecording and TelemetryMembersSilent. Recorded by
 	// hub-monitor-device on every device scan, from devices.latestMediaTimestamp.
 	TelemetryMetricDevicesRecording = "devices.recording"
+
+	// TelemetryMetricRecordingsUploadCount counts the recordings an owner's
+	// cameras uploaded in the hour: Value is the number of recordings. It is
+	// counted per stored recording ($inc), not sampled, and has no Total or
+	// Members. Recorded by hub-pipeline-sequence.
+	TelemetryMetricRecordingsUploadCount = "recordings.uploadCount"
+
+	// TelemetryMetricRecordingsUploadSize sums the size in bytes of the
+	// recordings an owner's cameras uploaded in the hour, counted like
+	// TelemetryMetricRecordingsUploadCount.
+	TelemetryMetricRecordingsUploadSize = "recordings.uploadSize"
 )
 
 // Telemetry member lists of TelemetryMetricDevicesOnline. Online and offline
