@@ -52,6 +52,9 @@ const (
 	TelemetryMetricCasesClosed = "cases.closed"
 	// TelemetryMetricCasesRejected counts cases with status "rejected".
 	TelemetryMetricCasesRejected = "cases.rejected"
+	// TelemetryMetricCasesCreated counts the cases created in the hour (by
+	// creation_date), whatever their status now.
+	TelemetryMetricCasesCreated = "cases.created"
 )
 
 // Telemetry member lists of TelemetryMetricDevicesOnline. Online and offline
