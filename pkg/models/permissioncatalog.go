@@ -93,6 +93,7 @@ var permissionGroups = []permissionGroup{
 	{level: LevelProject, permissions: detectionPermissions},
 	{level: LevelProject, permissions: projectPermissions},
 	{level: LevelProject, permissions: pagePermissions, ownerOnly: []Permission{PermissionChannelsPage}},
+	{level: LevelProject, permissions: accessTokenPermissions, ownerOnly: accessTokenPermissions},
 
 	// Organisation-level administration. Reading the organisation, members,
 	// roles and teams, inviting, and managing projects can be limited to

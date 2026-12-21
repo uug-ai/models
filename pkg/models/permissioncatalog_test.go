@@ -305,6 +305,7 @@ func TestDomainPermissionLevels(t *testing.T) {
 		{"detections", DetectionPermissions, project},
 		{"project", ProjectPermissions, project},
 		{"pages", PagePermissions, project},
+		{"access tokens", AccessTokenPermissions, project},
 		{"organisation", OrganisationPermissions, organisation},
 		{"members", MemberPermissions, organisation},
 		{"roles", RolePermissions, organisation},
@@ -609,9 +610,22 @@ func TestOwnerOnlyPermissions(t *testing.T) {
 	ownerOnly = append(ownerOnly, storagePermissions...)
 	ownerOnly = append(ownerOnly, identityProviderPermissions...)
 	ownerOnly = append(ownerOnly, deviceAdministrationPermissions...)
+	ownerOnly = append(ownerOnly, accessTokenPermissions...)
 	for _, definition := range PermissionDefinitions() {
 		if want := slices.Contains(ownerOnly, definition.Permission); definition.OwnerOnly != want {
 			t.Errorf("%q OwnerOnly = %v, want %v", definition.Permission, definition.OwnerOnly, want)
 		}
+	}
+}
+
+// Access token management is a project permission owners hold and grant, and
+// it is never grantable to a token itself, so tokens cannot mint tokens.
+func TestAccessTokensManage(t *testing.T) {
+	definition, ok := LookupPermission(PermissionAccessTokensManage)
+	if !ok || definition.Level != LevelProject || !definition.OwnerOnly {
+		t.Fatalf("LookupPermission(%q) = %+v, %v; want a project permission only owners grant", PermissionAccessTokensManage, definition, ok)
+	}
+	if err := ValidateAccessTokenScopes([]AccessTokenScope{PermissionAccessTokensManage}); !errors.Is(err, ErrAccessTokenScopeNotGrantable) {
+		t.Fatalf("ValidateAccessTokenScopes(accessTokens.manage) = %v, want ErrAccessTokenScopeNotGrantable", err)
 	}
 }
