@@ -10,9 +10,18 @@ const (
 	AccessTokenDescription = "description"
 	AccessTokenExpiration = "expiration"
 	AccessTokenScopes = "scopes"
+	AccessTokenResources = "resources"
 	AccessTokenToken = "token"
 	AccessTokenOrganisationId = "organisationId"
 	AccessTokenUserId = "userId"
 	AccessTokenProjectId = "projectId"
 	AccessTokenAudit = "audit"
+)
+
+// AccessTokenResources property field names (BSON)
+const (
+	AccessTokenResourcesSelection = "selection"
+	AccessTokenResourcesSiteIds = "siteIds"
+	AccessTokenResourcesGroupIds = "groupIds"
+	AccessTokenResourcesDeviceKeys = "deviceKeys"
 )

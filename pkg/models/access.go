@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"slices"
 	"time"
 
@@ -20,6 +21,8 @@ import (
 type Access struct {
 	owner  bool
 	grants []accessGrant
+	// within narrows device permissions to a project scope (Within).
+	within *RoleAssignmentScope
 }
 
 type accessGrant struct {
@@ -41,12 +44,43 @@ type DeviceRef struct {
 
 // DeviceSelection is the union of devices a permission is held on in one
 // project: every device when All is set, otherwise the devices in SiteIds,
-// in GroupIds and the devices with a key in DeviceKeys.
+// in GroupIds and the devices with a key in DeviceKeys. When Within is set,
+// only those of them that Within also selects (an access narrowed with
+// Access.Within): expand it with Expand, never the fields alone.
 type DeviceSelection struct {
 	All        bool
 	SiteIds    []primitive.ObjectID
 	GroupIds   []primitive.ObjectID
 	DeviceKeys []string
+	Within     *DeviceSelection
+}
+
+// Expand returns the devices the selection covers, with the shared site and
+// group rule (ExpandDeviceKeys), keys sorted, Within applied.
+func (s DeviceSelection) Expand(ctx context.Context, source DeviceSource) (DeviceCoverage, error) {
+	if s.All {
+		if s.Within != nil {
+			return s.Within.Expand(ctx, source)
+		}
+		return DeviceCoverage{All: true}, nil
+	}
+	keys, err := ExpandDeviceKeys(ctx, source, hexIds(s.SiteIds), hexIds(s.GroupIds), s.DeviceKeys)
+	if err != nil {
+		return DeviceCoverage{}, err
+	}
+	if s.Within != nil && len(keys) > 0 {
+		within, err := s.Within.Expand(ctx, source)
+		if err != nil {
+			return DeviceCoverage{}, err
+		}
+		if !within.All {
+			keys = slices.DeleteFunc(keys, func(key string) bool { return !within.Includes(key) })
+		}
+	}
+	if keys == nil {
+		keys = []string{}
+	}
+	return DeviceCoverage{Keys: keys}, nil
 }
 
 // NewAccess resolves a member's access at the given instant. Nothing is
@@ -100,9 +134,36 @@ func grantsTo(principal Principal, userId primitive.ObjectID, teamIds []primitiv
 	return false
 }
 
-// IsOwner reports whether the member holds the Owner role.
+// IsOwner reports whether the member holds the Owner role. An access narrowed
+// with Within is never an owner's: it holds the owner's permissions only on
+// the devices it is narrowed to.
 func (a Access) IsOwner() bool {
-	return a.owner
+	return a.owner && a.within == nil
+}
+
+// Within narrows the access to the devices a project scope selects, for a
+// request made with an access token limited to them (AccessTokenResources):
+//
+//   - device checks (Device), device lists (Devices) and compiled device
+//     access need both the access and the scope; a device permission in any
+//     other project is refused;
+//   - organisation and project permissions that are about no single device
+//     are unchanged;
+//   - the access administers no access: CanGrant, CanChange, CanManageRole,
+//     CanChangeTeamMembers and CanRemoveMember deny.
+//
+// A scope over all resources narrows nothing; an invalid scope reaches no
+// device.
+func (a Access) Within(scope RoleAssignmentScope) Access {
+	if scope.Validate() != nil || scope.Level != LevelProject {
+		a.within = &RoleAssignmentScope{Level: LevelProject, Resources: SelectionSelected}
+		return a
+	}
+	if scope.Resources == SelectionAll {
+		return a
+	}
+	a.within = &scope
+	return a
 }
 
 // Organisation reports whether the member holds an organisation permission.
@@ -136,12 +197,34 @@ func (a Access) Project(permission Permission, projectId primitive.ObjectID) boo
 // Device reports whether the member holds a project permission on a device
 // of the project.
 func (a Access) Device(permission Permission, projectId primitive.ObjectID, device DeviceRef) bool {
+	if a.within != nil && (projectId != a.within.ProjectId || !a.within.coversDevice(device)) {
+		return false
+	}
 	return a.projectGrant(permission, projectId, func(grant accessGrant) bool { return grant.scope.coversDevice(device) })
 }
 
 // Devices returns the devices of a project the member holds a permission on,
 // for filtering lists; the caller expands the sites and groups.
 func (a Access) Devices(permission Permission, projectId primitive.ObjectID) DeviceSelection {
+	selection := a.devices(permission, projectId)
+	if a.within == nil {
+		return selection
+	}
+	if projectId != a.within.ProjectId {
+		return DeviceSelection{}
+	}
+	within := DeviceSelection{SiteIds: a.within.SiteIds, GroupIds: a.within.GroupIds, DeviceKeys: a.within.DeviceKeys}
+	if selection.All {
+		return within
+	}
+	if len(selection.SiteIds)+len(selection.GroupIds)+len(selection.DeviceKeys) == 0 {
+		return selection
+	}
+	selection.Within = &within
+	return selection
+}
+
+func (a Access) devices(permission Permission, projectId primitive.ObjectID) DeviceSelection {
 	var selection DeviceSelection
 	if a.owner {
 		selection.All = true

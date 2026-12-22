@@ -115,6 +115,9 @@ func (a Access) CanGrant(ctx context.Context, source DeviceSource, role Role, sc
 	if err := scope.ValidateFor(role); err != nil {
 		return GrantDecision{}, err
 	}
+	if a.within != nil {
+		return denyGrant(GrantDenialNoAccessPermission), nil
+	}
 	if a.owner {
 		return allowGrant(), nil
 	}
@@ -217,6 +220,9 @@ func (a Access) CanManageRole(userId primitive.ObjectID, teams []TeamMember, cur
 			return GrantDecision{}, err
 		}
 	}
+	if a.within != nil {
+		return denyGrant(GrantDenialNoAccessPermission), nil
+	}
 	if a.owner {
 		return allowGrant(), nil
 	}
@@ -264,6 +270,9 @@ func (a Access) CanChangeTeamMembers(userId primitive.ObjectID, team Team, teamR
 	if !team.ManagesMembersInHub() {
 		return GrantDecision{}, fmt.Errorf("%w: members of team %q change through its identity provider", ErrTeamInvalid, team.Name)
 	}
+	if a.within != nil {
+		return denyGrant(GrantDenialNoAccessPermission), nil
+	}
 	if a.owner {
 		return allowGrant(), nil
 	}
@@ -296,6 +305,9 @@ func (a Access) CanChangeTeamMembers(userId primitive.ObjectID, team Team, teamR
 func (a Access) CanRemoveMember(userId, memberId primitive.ObjectID, memberRoles []Role) GrantDecision {
 	if userId == memberId {
 		return denyGrant(GrantDenialSelf)
+	}
+	if a.within != nil {
+		return denyGrant(GrantDenialNoAccessPermission)
 	}
 	if a.owner {
 		return allowGrant()
