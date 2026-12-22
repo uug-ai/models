@@ -153,7 +153,24 @@ type IdentityProviderConnection struct {
 	// Credentials is the last check of the client ID and secret at the
 	// provider's token endpoint; nil until the first.
 	Credentials *IdentityProviderCredentialsCheck `json:"credentials,omitempty" bson:"credentials,omitempty"`
-	Audit       Audit                             `json:"audit" bson:"audit"`
+	// LastTest is the last test sign-in an owner finished through the
+	// connection, with the settings it has now. It is null until the first,
+	// and again after the issuer, client, scopes or claims change: the json
+	// has no omitempty, so clients tell "not tested" (null) from an API that
+	// does not record it (absent).
+	LastTest *IdentityProviderLastTest `json:"lastTest" bson:"lastTest,omitempty"`
+	Audit    Audit                     `json:"audit" bson:"audit"`
+}
+
+// IdentityProviderLastTest is the outcome of a test sign-in
+// (IdentityProviderConnection.LastTest).
+type IdentityProviderLastTest struct {
+	At time.Time `json:"at" bson:"at"`
+	// Ok: no step failed. Warnings (no groups, SCIM has not sent the person)
+	// still count as a sign-in that works.
+	Ok bool `json:"ok" bson:"ok"`
+	// By is the id of the owner who ran it.
+	By string `json:"by,omitempty" bson:"by,omitempty"`
 }
 
 // IdentityProviderCredentialsResult is what the provider made of the

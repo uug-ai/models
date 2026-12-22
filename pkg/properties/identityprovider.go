@@ -39,6 +39,7 @@ const (
 	IdentityProviderConnectionEnabled = "enabled"
 	IdentityProviderConnectionScim = "scim"
 	IdentityProviderConnectionCredentials = "credentials"
+	IdentityProviderConnectionLastTest = "lastTest"
 	IdentityProviderConnectionAudit = "audit"
 )
 
@@ -49,6 +50,13 @@ const (
 	IdentityProviderCredentialsCheckSource = "source"
 	IdentityProviderCredentialsCheckReason = "reason"
 	IdentityProviderCredentialsCheckDetail = "detail"
+)
+
+// IdentityProviderLastTest property field names (BSON)
+const (
+	IdentityProviderLastTestAt = "at"
+	IdentityProviderLastTestOk = "ok"
+	IdentityProviderLastTestBy = "by"
 )
 
 // IdentityProviderScim property field names (BSON)
