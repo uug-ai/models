@@ -215,9 +215,11 @@ var legacyTierPageGrants = map[BaseRole][]legacyPageGrant{
 		{[]string{legacyPageSites}, []Permission{PermissionSitesCreate, PermissionSitesUpdate}},
 		{[]string{legacyPageGroups}, []Permission{PermissionGroupsCreate}},
 		{[]string{legacyPageFloorPlans}, []Permission{PermissionFloorPlansRead, PermissionFloorPlansCreate, PermissionFloorPlansUpdate, PermissionFloorPlansDelete}},
-		{[]string{legacyPageVideowall}, []Permission{
-			PermissionVideowallsRead, PermissionVideowallsCreate, PermissionVideowallsUpdate, PermissionVideowallsDelete, PermissionVideowallsAssign,
-		}},
+		// Admins list, change and delete the videowalls they created (the
+		// creator rule) or are assigned to, as editors do, and share their
+		// own walls by assigning members. Every wall stays with owners
+		// (videowall visibility V7).
+		{[]string{legacyPageVideowall}, []Permission{PermissionVideowallsCreate, PermissionVideowallsAssign}},
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist, legacyPageDashboard}), []Permission{PermissionMediaRead, PermissionMediaPlayHD}},
 		{legacyMediaPages, []Permission{PermissionMediaUpdate, PermissionMediaForward, PermissionDaysRead}},
 		{onPages(legacyMediaPages, []string{legacyPageWatchlist}), []Permission{PermissionMediaShare}},
