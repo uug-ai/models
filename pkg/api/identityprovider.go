@@ -148,6 +148,9 @@ type IdentityProviderConnectionDetails struct {
 	// (active, with an address, not linked): those a provisioning change
 	// reaches.
 	ScimWaiting int `json:"scimWaiting"`
+	// SyncedTeams counts the organisation's synced teams that name the
+	// connection.
+	SyncedTeams int `json:"syncedTeams"`
 }
 
 // CreateIdentityProviderScimToken generates the connection's SCIM token,
