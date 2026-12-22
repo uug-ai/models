@@ -128,6 +128,33 @@ type MemberSummary struct {
 	// PrimaryOwner when they are Organisation.OwnerId; both guard removal.
 	Owner        bool `json:"owner"`
 	PrimaryOwner bool `json:"primaryOwner"`
+	// IdentityProviders are the organisation's identity provider
+	// connections that know the member: linked to it, or listed by its SCIM.
+	// Empty when none does.
+	IdentityProviders []MemberIdentityProvider `json:"identityProviders"`
+	// ClosedByName is the name of the connection whose SCIM removed the
+	// member (Membership.ClosedByConnectionId), while that connection
+	// exists.
+	ClosedByName string `json:"closedByName,omitempty"`
+}
+
+// MemberIdentityProvider is how one of the organisation's identity provider
+// connections knows a member.
+type MemberIdentityProvider struct {
+	ConnectionId string `json:"connectionId"`
+	// Name is the connection's name.
+	Name string `json:"name"`
+	// Enabled: the connection signs people in. The sign-in policy holds
+	// only members linked to an enabled connection.
+	Enabled bool `json:"enabled"`
+	// Linked: the member signs in through the connection.
+	Linked bool `json:"linked"`
+	// Provisioned: the connection's SCIM lists the member.
+	Provisioned bool `json:"provisioned"`
+	// Deactivated: the connection's SCIM lists the member as inactive. The
+	// suspension this made is lifted at the provider, not in Hub
+	// (member_suspended_by_provider).
+	Deactivated bool `json:"deactivated"`
 }
 
 // GetMembers lists the organisation's members.
