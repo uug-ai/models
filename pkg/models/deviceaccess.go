@@ -50,6 +50,9 @@ type deviceGrant struct {
 // in the project covers, with the shared site and group rule
 // (ExpandDeviceKeys). Grants holding no device permission are skipped.
 func (a Access) CompileDeviceAccess(ctx context.Context, source DeviceSource, projectId primitive.ObjectID) (DeviceAccess, error) {
+	if a.within != nil {
+		return a.compileWithin(ctx, source, projectId)
+	}
 	compiled := DeviceAccess{owner: a.owner}
 	if a.owner || projectId.IsZero() {
 		return compiled, nil
@@ -76,6 +79,39 @@ func (a Access) CompileDeviceAccess(ctx context.Context, source DeviceSource, pr
 			}
 		}
 		compiled.grants = append(compiled.grants, compiledGrant)
+	}
+	return compiled, nil
+}
+
+// compileWithin compiles an access narrowed with Within: each grant keeps
+// only the devices the scope also selects, an owner's every device permission
+// included, and no other project gets any.
+func (a Access) compileWithin(ctx context.Context, source DeviceSource, projectId primitive.ObjectID) (DeviceAccess, error) {
+	scope := *a.within
+	if projectId.IsZero() || projectId != scope.ProjectId {
+		return DeviceAccess{}, nil
+	}
+	keys, err := ExpandDeviceKeys(ctx, source, hexIds(scope.SiteIds), hexIds(scope.GroupIds), scope.DeviceKeys)
+	if err != nil {
+		return DeviceAccess{}, err
+	}
+	unnarrowed := a
+	unnarrowed.within = nil
+	compiled, err := unnarrowed.CompileDeviceAccess(ctx, source, projectId)
+	if err != nil {
+		return DeviceAccess{}, err
+	}
+	if compiled.owner {
+		compiled = DeviceAccess{grants: []deviceGrant{{all: true, permissions: deviceScoped(AllPermissions())}}}
+	}
+	for index, grant := range compiled.grants {
+		narrowed := make(map[string]bool, len(keys))
+		for _, key := range keys {
+			if grant.all || grant.keys[key] {
+				narrowed[key] = true
+			}
+		}
+		compiled.grants[index] = deviceGrant{keys: narrowed, permissions: grant.permissions}
 	}
 	return compiled, nil
 }
