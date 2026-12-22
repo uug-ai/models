@@ -141,6 +141,13 @@ func (a Access) IsOwner() bool {
 	return a.owner && a.within == nil
 }
 
+// Narrowed reports whether the access was narrowed with Within to selected
+// devices, so a caller adding a rule of its own next to Access (such as
+// creators reaching what they created) can keep it to the selection too.
+func (a Access) Narrowed() bool {
+	return a.within != nil
+}
+
 // Within narrows the access to the devices a project scope selects, for a
 // request made with an access token limited to them (AccessTokenResources):
 //

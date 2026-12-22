@@ -121,8 +121,8 @@ func TestAccessWithinNarrowsAnOwner(t *testing.T) {
 	scope := RoleAssignmentScope{Level: LevelProject, ProjectId: project, Resources: SelectionSelected, DeviceKeys: []string{"cam-a"}}
 	access := owner.Within(scope)
 
-	if access.IsOwner() {
-		t.Error("a narrowed owner is not reported as an owner")
+	if access.IsOwner() || !access.Narrowed() || owner.Narrowed() {
+		t.Error("a narrowed owner is not reported as an owner, and is reported as narrowed")
 	}
 	if !access.Device(PermissionPTZPresets, project, siteRef("cam-a", siteA)) || access.Device(PermissionDevicesRead, project, siteRef("cam-b", siteB)) {
 		t.Error("an owner's token holds every device permission on its devices and none elsewhere")
