@@ -67,13 +67,13 @@ func TestEditorDeletesAndAdministersNothing(t *testing.T) {
 		PermissionDevicesConfigure, PermissionDevicesManageRecording, PermissionDevicesReadLogs, PermissionDevicesManagePermissions,
 		PermissionMediaForward, PermissionCasesManageMembership, PermissionCasesModerateComments,
 		PermissionChannelsRead, PermissionProjectUpdate, PermissionProjectManageCredentials, PermissionProjectManageAccess,
-		PermissionAlertsManagePrivacy, PermissionVideowallsAssign,
+		PermissionAlertsManagePrivacy, PermissionVideowallsUpdate,
 	} {
 		if slices.Contains(editor, permission) {
 			t.Errorf("editor holds %s", permission)
 		}
 	}
-	for _, permission := range []Permission{PermissionPTZZoom, PermissionPTZPanTilt, PermissionPTZControl, PermissionPTZPresets, PermissionMediaExport, PermissionIOTrigger} {
+	for _, permission := range []Permission{PermissionPTZZoom, PermissionPTZPanTilt, PermissionPTZControl, PermissionPTZPresets, PermissionMediaExport, PermissionIOTrigger, PermissionVideowallsCreate, PermissionVideowallsAssign} {
 		if !slices.Contains(editor, permission) {
 			t.Errorf("editor lacks %s", permission)
 		}
@@ -169,5 +169,27 @@ func TestMarkerOverviewAccess(t *testing.T) {
 	}
 	if err := ValidateAccessTokenScopes([]Permission{PermissionMarkersExport}); !errors.Is(err, ErrAccessTokenScopeNotGrantable) {
 		t.Errorf("markers.export became a token scope: %v", err)
+	}
+}
+
+// Below Owner, members have the videowalls they created or are assigned to;
+// no system role but Owner sees, changes or deletes every wall. The legacy
+// admin tier keeps them.
+func TestOnlyOwnersHoldEveryVideowall(t *testing.T) {
+	every := []Permission{PermissionVideowallsRead, PermissionVideowallsUpdate, PermissionVideowallsDelete}
+	for _, key := range []RoleKey{RoleKeyViewer, RoleKeyEditor, RoleKeyProjectAdmin} {
+		held := ExpandPermissions(systemRoleFor(t, key).Permissions)
+		for _, permission := range every {
+			if slices.Contains(held, permission) {
+				t.Errorf("%s holds %s", key, permission)
+			}
+		}
+	}
+	// The Owner role holds every permission without listing them.
+	legacyAdmin, _ := BuiltInRole(RoleKeyLegacyAdmin)
+	for _, permission := range every {
+		if !slices.Contains(ExpandPermissions(legacyAdmin.Permissions), permission) {
+			t.Errorf("legacy admin lost %s", permission)
+		}
 	}
 }
