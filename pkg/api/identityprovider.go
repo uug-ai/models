@@ -69,6 +69,9 @@ const (
 	// IdentityProviderPolicyNoConnection: requiring sign-in through the
 	// identity provider needs an enabled connection.
 	IdentityProviderPolicyNoConnection IdentityProviderStatus = "identity_provider_policy_no_connection"
+	// IdentityProviderPolicyFound: the sign-in policy and whom it holds were
+	// read.
+	IdentityProviderPolicyFound IdentityProviderStatus = "identity_provider_policy_found"
 )
 
 // String returns the string representation of the identity provider status.
@@ -110,6 +113,7 @@ func (s IdentityProviderStatus) Translate(lang string) string {
 			IdentityProviderTestSignInFailed:   "Failed to run the test sign-in",
 			IdentityProviderPolicyUpdated:      "Sign-in policy saved",
 			IdentityProviderPolicyNoConnection: "Requiring sign-in through the identity provider needs an enabled connection",
+			IdentityProviderPolicyFound:        "Sign-in policy retrieved",
 		},
 	}
 
@@ -652,4 +656,39 @@ type UpdateIdentityProviderPolicySuccessResponse struct {
 }
 type UpdateIdentityProviderPolicyErrorResponse struct {
 	ErrorResponse
+}
+
+// GetIdentityProviderPolicy returns the organisation's sign-in policy and
+// whom requiring it holds, so an owner sees the effect before turning it on.
+// Owner-only (organisation.manageIdentityProvider).
+// @Router /identity-providers/policy [get]
+type GetIdentityProviderPolicyRequest struct{}
+type GetIdentityProviderPolicyResponse struct {
+	SignInRequired bool                         `json:"signInRequired"`
+	Impact         IdentityProviderPolicyImpact `json:"impact"`
+}
+type GetIdentityProviderPolicySuccessResponse struct {
+	SuccessResponse
+	Data GetIdentityProviderPolicyResponse `json:"data"`
+}
+type GetIdentityProviderPolicyErrorResponse struct {
+	ErrorResponse
+}
+
+// IdentityProviderPolicyImpact counts the organisation's active members by
+// what the sign-in policy does to them.
+type IdentityProviderPolicyImpact struct {
+	// Held are the members, not owners, linked to an enabled connection:
+	// with the policy they work in the organisation only in a session
+	// started through one.
+	Held int64 `json:"held"`
+	// AccessTokens are the access tokens the held members created in the
+	// organisation, which the policy refuses.
+	AccessTokens int64 `json:"accessTokens"`
+	// Owners are the owners linked to an enabled connection: exempt, they
+	// keep every way in.
+	Owners int64 `json:"owners"`
+	// NotLinked are the members linked to no enabled connection: the policy
+	// does not change how they sign in.
+	NotLinked int64 `json:"notLinked"`
 }
