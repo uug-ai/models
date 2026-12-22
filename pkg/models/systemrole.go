@@ -13,6 +13,8 @@ import "slices"
 // owner-only permissions in every project.
 
 // viewerPermissions: see everything in the assignment's scope, change nothing.
+// Videowalls are shared items, not infrastructure: a Viewer sees the walls
+// assigned to them (the relationship rule), not every wall of the project.
 // Playing recordings includes playing them in HD (media.playHD); the plan
 // decides whether HD is available at all.
 // No PTZ (moving a camera affects everyone watching it) and no export or share
@@ -20,7 +22,7 @@ import "slices"
 var viewerPermissions = []Permission{
 	PermissionDevicesRead, PermissionLiveStream,
 	PermissionMediaRead, PermissionMediaPlayHD, PermissionDaysRead, PermissionMarkersRead, PermissionWorkflowRunsRead,
-	PermissionSitesRead, PermissionGroupsRead, PermissionFloorPlansRead, PermissionVideowallsRead, PermissionIORead, PermissionLabelsRead,
+	PermissionSitesRead, PermissionGroupsRead, PermissionFloorPlansRead, PermissionIORead, PermissionLabelsRead,
 	PermissionNotificationsRead, PermissionAnalyticsRead, PermissionCasesRead,
 	PermissionDashboardPage, PermissionLatestEventsPage, PermissionLivePage, PermissionVideowallsPage,
 	PermissionMediaPage, PermissionDaysPage, PermissionAnalyticsPage, PermissionWatchlistPage,
@@ -33,7 +35,9 @@ var viewerPermissions = []Permission{
 // relationship rule), no device configuration, recording mode or logs, no
 // forwarding, case moderation or membership, channels, project settings or
 // access. The Marker overview (markers.page) starts at Editor; exporting
-// markers (markers.export) stays with Project admin.
+// markers (markers.export) stays with Project admin. An Editor creates
+// videowalls, changes the ones they created (the creator rule) and shares them
+// by assigning members; changing others' walls stays with owners.
 var editorPermissions = append(append([]Permission{}, viewerPermissions...),
 	PermissionPTZPresets, PermissionIOTrigger, PermissionDevicesUpdate,
 	PermissionMediaUpdate, PermissionMediaExport, PermissionMediaShare, PermissionMediaRedact,
@@ -41,7 +45,7 @@ var editorPermissions = append(append([]Permission{}, viewerPermissions...),
 	PermissionCasesCreate, PermissionCasesUpdate, PermissionCasesShare, PermissionCasesExport, PermissionCasesRunWorkflow,
 	PermissionWorkflowsRead, PermissionWorkflowRunsCreate,
 	PermissionSitesCreate, PermissionSitesUpdate, PermissionGroupsCreate, PermissionGroupsUpdate,
-	PermissionFloorPlansCreate, PermissionFloorPlansUpdate, PermissionVideowallsCreate, PermissionVideowallsUpdate,
+	PermissionFloorPlansCreate, PermissionFloorPlansUpdate, PermissionVideowallsCreate, PermissionVideowallsAssign,
 	PermissionLabelsCreate, PermissionLabelsUpdate,
 	PermissionAlertsRead, PermissionAlertsCreate, PermissionAlertsUpdate,
 	PermissionDetectionsRead,
@@ -68,10 +72,17 @@ var billingAdminPermissions = []Permission{
 }
 
 // ownerRolePermissions are project permissions no system role holds: only
-// the Owner role, which holds every permission, or a custom role an owner
-// grants them with. Reading other members' private cases is one: Project
-// admin manages a project, not what its members keep to themselves.
-var ownerRolePermissions = []Permission{PermissionCasesOversee}
+// the Owner role, which holds every permission, or a custom role granting
+// them. Reading other members' private cases is one: Project admin manages a
+// project, not what its members keep to themselves. Seeing, changing and
+// deleting every videowall is another: a wall shows its cameras to whoever
+// opens it, so below Owner members have the walls they created or are
+// assigned to. Those three are not owner-only in the catalog, because the
+// legacy admin tier still holds them (TestLegacyRolesHoldNoOwnerOnlyPermission).
+var ownerRolePermissions = []Permission{
+	PermissionCasesOversee,
+	PermissionVideowallsRead, PermissionVideowallsUpdate, PermissionVideowallsDelete,
+}
 
 // allProjectPermissions returns every project permission of the catalog but
 // ownerRolePermissions: Project admin's set, so it never goes stale as the
