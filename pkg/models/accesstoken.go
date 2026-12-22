@@ -9,6 +9,22 @@ import (
 
 type AccessTokenScope = Permission
 
+// PermissionAccessTokensManage lets a member create, edit, rotate and delete
+// their own access tokens in a project. A token never holds more than its
+// creator: hub-api refuses scopes the creator does not hold and narrows a
+// token to what its creator holds at each request. It is not itself
+// grantable to a token, so tokens cannot mint tokens.
+const PermissionAccessTokensManage Permission = "accessTokens.manage"
+
+var accessTokenPermissions = []Permission{
+	PermissionAccessTokensManage,
+}
+
+// AccessTokenPermissions returns the canonical access token permission catalog.
+func AccessTokenPermissions() []Permission {
+	return append([]Permission(nil), accessTokenPermissions...)
+}
+
 // ErrAccessTokenScopeNotGrantable is returned for a catalog permission that may
 // not be granted to an access token.
 var ErrAccessTokenScopeNotGrantable = errors.New("permission cannot be granted to an access token")
