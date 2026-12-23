@@ -3,6 +3,7 @@ package models
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
@@ -122,6 +123,12 @@ type Channel struct {
 	Source    ChannelSource `json:"source,omitempty" bson:"source,omitempty"`
 	LegacyKey string        `json:"-" bson:"legacyKey,omitempty"`
 
+	// LegacyAlertId names the alert a ChannelSourceLegacyAlert channel was
+	// migrated from, so the alert editor can pick that alert's own channel.
+	// It is never stored: responses derive it from LegacyKey with
+	// WithLegacyAlertId.
+	LegacyAlertId string `json:"legacyAlertId,omitempty" bson:"-"`
+
 	Audit *Audit `json:"audit,omitempty" bson:"audit,omitempty"`
 }
 
@@ -146,6 +153,23 @@ func LegacyChannelKey(channelType ChannelType) string {
 // custom alert's overrides.
 func LegacyAlertChannelKey(alertId primitive.ObjectID, channelType ChannelType) string {
 	return alertId.Hex() + "/" + string(channelType)
+}
+
+// WithLegacyAlertId returns the channel with LegacyAlertId set from LegacyKey
+// when it was migrated from an alert's overrides, and empty otherwise.
+func (c Channel) WithLegacyAlertId() Channel {
+	c.LegacyAlertId = ""
+	if c.Source != ChannelSourceLegacyAlert {
+		return c
+	}
+	alertId, _, ok := strings.Cut(c.LegacyKey, "/")
+	if !ok {
+		return c
+	}
+	if _, err := primitive.ObjectIDFromHex(alertId); err == nil {
+		c.LegacyAlertId = alertId
+	}
+	return c
 }
 
 // Validate checks that the channel belongs to a project, has a supported type,

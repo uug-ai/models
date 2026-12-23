@@ -190,3 +190,34 @@ func TestChannelLegacyKeyIsPersistedButNotSerialised(t *testing.T) {
 		t.Fatalf("channel BSON source/legacyKey = %v/%v", document["source"], document["legacyKey"])
 	}
 }
+
+func TestChannelWithLegacyAlertId(t *testing.T) {
+	alertId := primitive.NewObjectID()
+	tests := []struct {
+		name    string
+		channel Channel
+		want    string
+	}{
+		{name: "alert override", channel: Channel{Source: ChannelSourceLegacyAlert, LegacyKey: LegacyAlertChannelKey(alertId, ChannelTypeEmail)}, want: alertId.Hex()},
+		{name: "organisation channel", channel: Channel{Source: ChannelSourceLegacy, LegacyKey: LegacyChannelKey(ChannelTypeEmail)}},
+		{name: "created on the page", channel: Channel{LegacyAlertId: "stale"}},
+		{name: "malformed key", channel: Channel{Source: ChannelSourceLegacyAlert, LegacyKey: "not-an-id/email"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := test.channel.WithLegacyAlertId().LegacyAlertId; got != test.want {
+				t.Fatalf("LegacyAlertId = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestChannelLegacyAlertIdIsNeverStored(t *testing.T) {
+	raw, err := bson.Marshal(Channel{LegacyAlertId: primitive.NewObjectID().Hex()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bson.Raw(raw).LookupErr("legacyAlertId"); err == nil {
+		t.Fatal("legacyAlertId must not be stored")
+	}
+}
