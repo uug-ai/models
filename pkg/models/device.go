@@ -526,6 +526,8 @@ type CameraMetadata struct {
 	// State, reported by the agent
 	Connected           bool `json:"connected" bson:"connected"`
 	ContinuousRecording bool `json:"continuousRecording" bson:"continuousRecording"`
+	// RecordingState is nil when the agent does not support pausing recording.
+	RecordingState *RecordingState `json:"recordingState,omitempty" bson:"recordingState,omitempty"`
 
 	// Capabilities, reported by the agent
 	HasOnvif       bool `json:"hasOnvif" bson:"hasOnvif"`
@@ -738,6 +740,7 @@ func (h DeviceHeartbeat) FullSet() map[string]interface{} {
 		set["camera.codec"] = camera.Codec
 		set["camera.connected"] = camera.Connected
 		set["camera.continuousRecording"] = camera.ContinuousRecording
+		set["camera.recordingState"] = camera.RecordingState
 		set["camera.hasOnvif"] = camera.HasOnvif
 		set["camera.hasAudio"] = camera.HasAudio
 		set["camera.hasZoom"] = camera.HasZoom

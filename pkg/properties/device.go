@@ -11,6 +11,7 @@ const (
 	CameraMetadataCodec = "codec"
 	CameraMetadataConnected = "connected"
 	CameraMetadataContinuousRecording = "continuousRecording"
+	CameraMetadataRecordingState = "recordingState"
 	CameraMetadataHasOnvif = "hasOnvif"
 	CameraMetadataHasAudio = "hasAudio"
 	CameraMetadataHasZoom = "hasZoom"
