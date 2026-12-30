@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 const pauseNow int64 = 1_798_626_600_000
@@ -16,8 +17,13 @@ func TestDeviceFactoryWithPause(t *testing.T) {
 	link := DeviceFactory{FactoryKey: "factory", Deployment: "agent-gate"}
 	pausedLink := link
 	pausedLink.PausedAt, pausedLink.PausedBy, pausedLink.PausedSource = pauseNow, "user-1", "hub"
+	pausedLink.PauseReportedAt = 1
 	resumedLink := link
 	resumedLink.ResumedAt = pauseNow + 5_000
+
+	otherFactory, otherDeployment := pausedLink, resumedLink
+	otherFactory.FactoryId = primitive.NewObjectID()
+	otherDeployment.Deployment = "agent-old"
 
 	tests := []struct {
 		name   string
@@ -26,6 +32,15 @@ func TestDeviceFactoryWithPause(t *testing.T) {
 		now    int64
 		want   DeviceFactory
 	}{
+		{"moved from another Factory, running", &otherFactory, running, pauseNow + 5_000, link},
+		{"moved from another Factory, paused", &otherFactory, paused, pauseNow, pausedLink},
+		{"moved from another deployment", &otherDeployment, running, pauseNow + 5_000, link},
+		{"a Factory that no longer says who", &pausedLink, FactoryAgent{}, pauseNow + 60_000, pausedLink},
+		{"resumed and paused again between heartbeats", &pausedLink, FactoryAgent{Paused: &FactoryAgentChange{At: 90, Source: "factory"}}, pauseNow + 90_000, func() DeviceFactory {
+			l := link
+			l.PausedAt, l.PausedSource, l.PauseReportedAt = pauseNow+90_000, "factory", 90
+			return l
+		}()},
 		{"new link of a running agent", nil, running, pauseNow, link},
 		{"new link of a paused agent", nil, paused, pauseNow, pausedLink},
 		{"stays running", &link, running, pauseNow, link},
@@ -42,10 +57,30 @@ func TestDeviceFactoryWithPause(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := link.WithPause(tt.stored, tt.agent, tt.now); got != tt.want {
+			if got := link.WithPause(tt.stored, pauseNow-1_000, tt.agent, tt.now); got != tt.want {
 				t.Fatalf("WithPause() = %+v, want %+v", got, tt.want)
 			}
 		})
+	}
+}
+
+// An Agent that reported all along was not paused, so it is not starting now.
+func TestWithPauseOfAnAgentThatKeptReporting(t *testing.T) {
+	stored := &DeviceFactory{PausedAt: pauseNow}
+	lastSeen := pauseNow + AgentPauseStopMargin + 1
+	if got := (DeviceFactory{}).WithPause(stored, lastSeen, FactoryAgent{Replicas: 1}, lastSeen+1); got != (DeviceFactory{}) {
+		t.Fatalf("WithPause() = %+v", got)
+	}
+}
+
+func TestPausedDeviceIsDisconnected(t *testing.T) {
+	device := Device{AgentLastSeen: pauseNow, Factory: &DeviceFactory{PausedAt: pauseNow}}
+	if got := device.ConnectionStatus(pauseNow+1_000, DeviceThresholds{}); got != DeviceConnectionDisconnected {
+		t.Errorf("paused: %s", got)
+	}
+	device.AgentLastSeen = pauseNow + AgentPauseStopMargin + 1
+	if got := device.ConnectionStatus(device.AgentLastSeen, DeviceThresholds{}); got != DeviceConnectionConnected {
+		t.Errorf("a link that says paused of an agent that reports: %s", got)
 	}
 }
 
@@ -155,7 +190,7 @@ func TestDeviceFactoryPauseFieldsAreOptional(t *testing.T) {
 	if err := bson.Unmarshal(data, &raw); err != nil {
 		t.Fatal(err)
 	}
-	for _, field := range []string{"pausedAt", "pausedBy", "pausedSource", "resumedAt"} {
+	for _, field := range []string{"pausedAt", "pausedBy", "pausedSource", "pauseReportedAt", "resumedAt"} {
 		if _, ok := raw[field]; ok {
 			t.Errorf("a link of an agent that was never paused stores %s", field)
 		}

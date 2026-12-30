@@ -359,7 +359,7 @@ func validRange(name string, min, max *float64) error {
 // mode. They are not configurable or stored yet; per-device or per-project
 // overrides can be added later without a migration. The status is derived in
 // this order:
-//   - disconnected: now - AgentLastSeen  > Disconnected (the agent is gone)
+//   - disconnected: now - AgentLastSeen  > Disconnected (the agent is gone), or its Agent is paused (Device.Paused)
 //   - idle:         now - DeviceLastSeen > Idle (the agent reports, but cannot reach the device)
 //   - connected:    otherwise
 type DeviceThresholds struct {
@@ -388,7 +388,7 @@ func (d Device) ConnectionStatus(now int64, thresholds DeviceThresholds) DeviceC
 	if disconnected <= 0 {
 		disconnected = DefaultDeviceDisconnectedThreshold
 	}
-	if d.AgentLastSeen <= 0 || now-d.AgentLastSeen > disconnected {
+	if d.AgentLastSeen <= 0 || now-d.AgentLastSeen > disconnected || d.Paused() != nil {
 		return DeviceConnectionDisconnected
 	}
 	if d.Camera != nil && (d.DeviceLastSeen <= 0 || now-d.DeviceLastSeen > idle) {
@@ -480,7 +480,10 @@ type DeviceFactory struct {
 	PausedAt     int64  `json:"pausedAt,omitempty" bson:"pausedAt,omitempty"`         // 0 when not paused
 	PausedBy     string `json:"pausedBy,omitempty" bson:"pausedBy,omitempty"`         // Hub user id, reported by the Factory
 	PausedSource string `json:"pausedSource,omitempty" bson:"pausedSource,omitempty"` // "hub" or "factory"
-	ResumedAt    int64  `json:"resumedAt,omitempty" bson:"resumedAt,omitempty"`
+	// PauseReportedAt is FactoryAgentChange.At of this pause: seconds, Factory
+	// clock. It only tells one pause from the next.
+	PauseReportedAt int64 `json:"pauseReportedAt,omitempty" bson:"pauseReportedAt,omitempty"`
+	ResumedAt       int64 `json:"resumedAt,omitempty" bson:"resumedAt,omitempty"`
 }
 
 // DeviceFactoryAtRuntime is the Factory that runs a device, as the device's

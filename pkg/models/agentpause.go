@@ -55,27 +55,36 @@ func (a FactoryAgent) IsPaused() bool {
 }
 
 // WithPause returns the link with the times the Agent was paused and resumed.
-// stored is the link the device has now, nil without one; agent is the row the
-// link was built from, and now the hub's clock (milliseconds since epoch). The
-// heartbeat writes the whole link, so the times have to be carried over.
-func (l DeviceFactory) WithPause(stored *DeviceFactory, agent FactoryAgent, now int64) DeviceFactory {
-	l.PausedAt, l.PausedBy, l.PausedSource, l.ResumedAt = 0, "", "", 0
-	if stored != nil {
-		l.ResumedAt = stored.ResumedAt
+// stored is the link the device has now, nil without one, and agentLastSeen
+// the Agent's last heartbeat; agent is the row the link was built from, and
+// now the hub's clock (both milliseconds since epoch). The heartbeat writes
+// the whole link, so the times have to be carried over. Those of another
+// Factory or deployment say nothing about this Agent and are dropped.
+func (l DeviceFactory) WithPause(stored *DeviceFactory, agentLastSeen int64, agent FactoryAgent, now int64) DeviceFactory {
+	l.PausedAt, l.PausedBy, l.PausedSource, l.PauseReportedAt, l.ResumedAt = 0, "", "", 0, 0
+	if stored == nil || stored.FactoryId != l.FactoryId || stored.Deployment != l.Deployment {
+		stored = &DeviceFactory{}
 	}
-	wasPaused := stored != nil && stored.PausedAt > 0
+	l.ResumedAt = stored.ResumedAt
 	if !agent.IsPaused() {
-		if wasPaused {
+		// An Agent that kept reporting ran all along: nothing to resume.
+		if stored.Paused(agentLastSeen) != nil {
 			l.ResumedAt = now
 		}
 		return l
 	}
-	l.PausedAt = now
-	if wasPaused {
-		l.PausedAt = stored.PausedAt
+	pause := agent.Paused.bounded()
+	// Resumed and paused again between two heartbeats is another pause.
+	samePause := stored.PausedAt > 0 &&
+		(pause == nil || stored.PauseReportedAt == 0 || pause.At == stored.PauseReportedAt)
+	if samePause {
+		l.PausedAt, l.PausedBy, l.PausedSource, l.PauseReportedAt =
+			stored.PausedAt, stored.PausedBy, stored.PausedSource, stored.PauseReportedAt
+	} else {
+		l.PausedAt = now
 	}
-	if pause := agent.Paused.bounded(); pause != nil {
-		l.PausedBy, l.PausedSource = pause.By, pause.Source
+	if pause != nil {
+		l.PausedBy, l.PausedSource, l.PauseReportedAt = pause.By, pause.Source, pause.At
 	}
 	return l
 }

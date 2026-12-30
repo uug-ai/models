@@ -163,6 +163,7 @@ const (
 	DeviceFactoryPausedAt = "pausedAt"
 	DeviceFactoryPausedBy = "pausedBy"
 	DeviceFactoryPausedSource = "pausedSource"
+	DeviceFactoryPauseReportedAt = "pauseReportedAt"
 	DeviceFactoryResumedAt = "resumedAt"
 )
 
