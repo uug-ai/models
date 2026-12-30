@@ -41,6 +41,7 @@ const (
 	FactoryAgentRestarts = "restarts"
 	FactoryAgentNode = "node"
 	FactoryAgentPaused = "paused"
+	FactoryAgentResumed = "resumed"
 	FactoryAgentOrganisationId = "organisationId"
 	FactoryAgentProjectId = "projectId"
 	FactoryAgentLink = "link"

@@ -152,8 +152,10 @@ type FactoryAgent struct {
 	Restarts    int    `json:"restarts" bson:"restarts"`
 	Node        string `json:"node" bson:"node,omitempty"`
 
-	// Paused is set for an Agent paused through its Factory (IsPaused).
-	Paused *FactoryAgentPause `json:"paused,omitempty" bson:"paused,omitempty"`
+	// Paused is set for an Agent paused through its Factory (IsPaused), Resumed
+	// for a running one that was resumed through it: the last time only.
+	Paused  *FactoryAgentChange `json:"paused,omitempty" bson:"paused,omitempty"`
+	Resumed *FactoryAgentChange `json:"resumed,omitempty" bson:"resumed,omitempty"`
 
 	// Resolved by hub-api from HubKey and set only when the Agent is proven
 	// to belong to that project: its own key is the Factory's, or the
@@ -174,7 +176,7 @@ func (a FactoryAgent) Running() bool {
 // Redacted returns the row as a reader may see it when the Agent belongs to
 // another project, or to a device the reader cannot read: the Kubernetes facts
 // only. Its key, Hub key, organisation, project and link are dropped, and so is
-// who paused it.
+// who paused or resumed it.
 func (a FactoryAgent) Redacted() FactoryAgent {
 	return FactoryAgent{
 		Deployment:   a.Deployment,
@@ -316,8 +318,10 @@ type FactoryHeartbeatAgent struct {
 	Node        string `json:"node" bson:"-"`
 
 	// Paused is set for an Agent paused through the Factory, which then has 0
-	// replicas. Factories that cannot pause leave it out.
-	Paused *FactoryAgentPause `json:"paused,omitempty" bson:"-"`
+	// replicas. Resumed is set for a running Agent that was resumed through it.
+	// Factories that cannot pause leave both out.
+	Paused  *FactoryAgentChange `json:"paused,omitempty" bson:"-"`
+	Resumed *FactoryAgentChange `json:"resumed,omitempty" bson:"-"`
 
 	// Proof is set when HubKey is not the Factory's own key: the JSON of a
 	// FactoryAgentProof, AES-encrypted with that project's Hub private key
@@ -405,6 +409,7 @@ func (a FactoryHeartbeatAgent) Reported() FactoryAgent {
 		Restarts:    a.Restarts,
 		Node:        a.Node,
 		Paused:      a.Paused.bounded(),
+		Resumed:     a.Resumed.bounded(),
 	}
 }
 

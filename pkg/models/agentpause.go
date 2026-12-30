@@ -8,28 +8,28 @@ const (
 	// that has not reported yet counts as starting, not as offline.
 	AgentStartPeriod int64 = 3 * 60 * 1000
 
-	// maxAgentPauseFieldLength bounds what a Factory reports as By and Source.
-	maxAgentPauseFieldLength = 64
+	// maxAgentChangeFieldLength bounds what a Factory reports as By and Source.
+	maxAgentChangeFieldLength = 64
 )
 
-// FactoryAgentPause says when and by whom a paused Agent was paused, as its
-// Factory recorded it. It only describes the pause: whether an Agent is paused
-// follows from its replicas (FactoryAgent.IsPaused). An Agent scaled down
+// FactoryAgentChange says when and by whom an Agent was paused or resumed, as
+// its Factory recorded it. It only describes the change: whether an Agent is
+// paused follows from its replicas (FactoryAgent.IsPaused). An Agent scaled
 // outside Factory has none.
-type FactoryAgentPause struct {
+type FactoryAgentChange struct {
 	At     int64  `json:"at" bson:"at,omitempty"`                   // seconds since epoch, Factory clock
 	By     string `json:"by,omitempty" bson:"by,omitempty"`         // Hub user id as the Factory received it; empty from the Factory's own UI
 	Source string `json:"source,omitempty" bson:"source,omitempty"` // "hub" or "factory"
 }
 
-func (p *FactoryAgentPause) bounded() *FactoryAgentPause {
+func (p *FactoryAgentChange) bounded() *FactoryAgentChange {
 	if p == nil {
 		return nil
 	}
-	return &FactoryAgentPause{
+	return &FactoryAgentChange{
 		At:     p.At,
-		By:     truncateRunes(p.By, maxAgentPauseFieldLength),
-		Source: truncateRunes(p.Source, maxAgentPauseFieldLength),
+		By:     truncateRunes(p.By, maxAgentChangeFieldLength),
+		Source: truncateRunes(p.Source, maxAgentChangeFieldLength),
 	}
 }
 

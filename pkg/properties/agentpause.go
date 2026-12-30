@@ -3,9 +3,9 @@
 
 package properties
 
-// FactoryAgentPause property field names (BSON)
+// FactoryAgentChange property field names (BSON)
 const (
-	FactoryAgentPauseAt = "at"
-	FactoryAgentPauseBy = "by"
-	FactoryAgentPauseSource = "source"
+	FactoryAgentChangeAt = "at"
+	FactoryAgentChangeBy = "by"
+	FactoryAgentChangeSource = "source"
 )

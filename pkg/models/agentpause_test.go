@@ -12,7 +12,7 @@ const pauseNow int64 = 1_798_626_600_000
 
 func TestDeviceFactoryWithPause(t *testing.T) {
 	running := FactoryAgent{Replicas: 1, Available: 1}
-	paused := FactoryAgent{Paused: &FactoryAgentPause{At: 1, By: "user-1", Source: "hub"}}
+	paused := FactoryAgent{Paused: &FactoryAgentChange{At: 1, By: "user-1", Source: "hub"}}
 	link := DeviceFactory{FactoryKey: "factory", Deployment: "agent-gate"}
 	pausedLink := link
 	pausedLink.PausedAt, pausedLink.PausedBy, pausedLink.PausedSource = pauseNow, "user-1", "hub"
@@ -126,7 +126,7 @@ func TestFactoryHeartbeatPaused(t *testing.T) {
 	if !heartbeat.Agents[1].Reported().IsPaused() || heartbeat.Agents[0].Reported().IsPaused() {
 		t.Fatal("IsPaused does not follow the replicas")
 	}
-	heartbeat.Agents[1].Paused = &FactoryAgentPause{At: 5, By: strings.Repeat("é", 200), Source: "hub"}
+	heartbeat.Agents[1].Paused = &FactoryAgentChange{At: 5, By: strings.Repeat("é", 200), Source: "hub"}
 	if heartbeat.ContentHash() == before {
 		t.Fatal("a pause does not change the content hash")
 	}
@@ -139,8 +139,9 @@ func TestFactoryHeartbeatPaused(t *testing.T) {
 	if got := factory.RuntimeMetadata(factoryReceivedAt, DeviceThresholds{}); got.AgentsPaused != 1 || got.AgentsRunning != 1 || got.AgentsTotal != 2 {
 		t.Fatalf("RuntimeMetadata() = %+v", got)
 	}
+	agent.Resumed = &FactoryAgentChange{At: 6}
 	redacted := agent.Redacted()
-	if redacted.Paused != nil || !redacted.IsPaused() {
+	if redacted.Paused != nil || redacted.Resumed != nil || !redacted.IsPaused() {
 		t.Fatalf("Redacted() = %+v", redacted)
 	}
 }
