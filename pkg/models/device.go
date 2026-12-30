@@ -473,6 +473,14 @@ type DeviceFactory struct {
 	Deployment  string             `json:"deployment" bson:"deployment"`             // Kubernetes Deployment of the agent
 	ConfigStore string             `json:"configStore" bson:"configStore,omitempty"` // "configmap", "secret" or "mongodb"
 	ListedAt    int64              `json:"listedAt" bson:"listedAt"`                 // milliseconds since epoch, hub clock: last heartbeat that listed it
+
+	// When the Agent was paused (its Factory runs no pod for it), and when it
+	// was last resumed: milliseconds since epoch, hub clock (WithPause). Read
+	// them through Paused, Starting and SilentSince.
+	PausedAt     int64  `json:"pausedAt,omitempty" bson:"pausedAt,omitempty"`         // 0 when not paused
+	PausedBy     string `json:"pausedBy,omitempty" bson:"pausedBy,omitempty"`         // Hub user id, reported by the Factory
+	PausedSource string `json:"pausedSource,omitempty" bson:"pausedSource,omitempty"` // "hub" or "factory"
+	ResumedAt    int64  `json:"resumedAt,omitempty" bson:"resumedAt,omitempty"`
 }
 
 // DeviceFactoryAtRuntime is the Factory that runs a device, as the device's
@@ -580,6 +588,10 @@ type DeviceAtRuntimeMetadata struct {
 	Status       DeviceConnectionStatus `json:"status"`
 	// Factory is set for a device with a Factory link.
 	Factory *DeviceFactoryAtRuntime `json:"factory,omitempty"`
+	// Paused is set while the device's Agent is paused; Status is then
+	// disconnected. Starting is set right after it is resumed, until it reports.
+	Paused   *DevicePaused `json:"paused,omitempty"`
+	Starting bool          `json:"starting,omitempty"`
 }
 
 // DevicePatch is the request body for a device update. It targets the
