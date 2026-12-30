@@ -152,6 +152,11 @@ type FactoryAgent struct {
 	Restarts    int    `json:"restarts" bson:"restarts"`
 	Node        string `json:"node" bson:"node,omitempty"`
 
+	// Paused is set for an Agent paused through its Factory (IsPaused), Resumed
+	// for a running one that was resumed through it: the last time only.
+	Paused  *FactoryAgentChange `json:"paused,omitempty" bson:"paused,omitempty"`
+	Resumed *FactoryAgentChange `json:"resumed,omitempty" bson:"resumed,omitempty"`
+
 	// Resolved by hub-api from HubKey and set only when the Agent is proven
 	// to belong to that project: its own key is the Factory's, or the
 	// heartbeat carries a valid proof made with that project's private key.
@@ -170,7 +175,8 @@ func (a FactoryAgent) Running() bool {
 
 // Redacted returns the row as a reader may see it when the Agent belongs to
 // another project, or to a device the reader cannot read: the Kubernetes facts
-// only. Its key, Hub key, organisation, project and link are dropped.
+// only. Its key, Hub key, organisation, project and link are dropped, and so is
+// who paused or resumed it.
 func (a FactoryAgent) Redacted() FactoryAgent {
 	return FactoryAgent{
 		Deployment:   a.Deployment,
@@ -190,6 +196,7 @@ type FactoryAtRuntimeMetadata struct {
 	Status        DeviceConnectionStatus `json:"status"`        // connected or disconnected; a Factory is never idle
 	AgentsTotal   int                    `json:"agentsTotal"`   // Agents the Factory manages
 	AgentsRunning int                    `json:"agentsRunning"` // of which every replica is available
+	AgentsPaused  int                    `json:"agentsPaused"`  // of which are paused, so not expected to run
 }
 
 // ConnectionStatus derives the Factory's status at now (milliseconds since
@@ -216,6 +223,9 @@ func (f Factory) RuntimeMetadata(now int64, thresholds DeviceThresholds) Factory
 	for _, agent := range f.Agents {
 		if agent.Running() {
 			metadata.AgentsRunning++
+		}
+		if agent.IsPaused() {
+			metadata.AgentsPaused++
 		}
 	}
 	return metadata
@@ -307,6 +317,12 @@ type FactoryHeartbeatAgent struct {
 	Restarts    int    `json:"restarts" bson:"-"`
 	Node        string `json:"node" bson:"-"`
 
+	// Paused is set for an Agent paused through the Factory, which then has 0
+	// replicas. Resumed is set for a running Agent that was resumed through it.
+	// Factories that cannot pause leave both out.
+	Paused  *FactoryAgentChange `json:"paused,omitempty" bson:"-"`
+	Resumed *FactoryAgentChange `json:"resumed,omitempty" bson:"-"`
+
 	// Proof is set when HubKey is not the Factory's own key: the JSON of a
 	// FactoryAgentProof, AES-encrypted with that project's Hub private key
 	// in the same format as an encrypted heartbeat.
@@ -392,6 +408,8 @@ func (a FactoryHeartbeatAgent) Reported() FactoryAgent {
 		Phase:       a.Phase,
 		Restarts:    a.Restarts,
 		Node:        a.Node,
+		Paused:      a.Paused.bounded(),
+		Resumed:     a.Resumed.bounded(),
 	}
 }
 
@@ -469,7 +487,8 @@ const DeviceFactoryPath = "factory"
 
 // DeviceLink builds the link the heartbeat writes on the device of a listed
 // Agent: $set {DeviceFactoryPath: link}. Remove it with $unset of
-// DeviceFactoryPath when the Agent is no longer listed or proven.
+// DeviceFactoryPath when the Agent is no longer listed or proven. The link has
+// no pause times yet: add them with DeviceFactory.WithPause.
 func (h FactoryHeartbeat) DeviceLink(factoryId primitive.ObjectID, agent FactoryAgent) DeviceFactory {
 	return DeviceFactory{
 		FactoryId:   factoryId,

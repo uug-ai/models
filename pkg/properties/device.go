@@ -160,6 +160,11 @@ const (
 	DeviceFactoryDeployment = "deployment"
 	DeviceFactoryConfigStore = "configStore"
 	DeviceFactoryListedAt = "listedAt"
+	DeviceFactoryPausedAt = "pausedAt"
+	DeviceFactoryPausedBy = "pausedBy"
+	DeviceFactoryPausedSource = "pausedSource"
+	DeviceFactoryPauseReportedAt = "pauseReportedAt"
+	DeviceFactoryResumedAt = "resumedAt"
 )
 
 // DeviceKey property field names (BSON)
